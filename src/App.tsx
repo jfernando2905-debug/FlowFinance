@@ -115,26 +115,34 @@ export default function App() {
 
   // Firebase Auth listener and Firestore real-time sync
   useEffect(() => {
-    // Process redirect sign-in result if returning from Google Auth redirect
-    handleAuthRedirectResult().catch(err => console.error("Error processing redirect result:", err));
+    // Safety timeout: Ensure authLoading never stays stuck true for more than 1.2s
+    const loadingTimeout = setTimeout(() => {
+      setAuthLoading(false);
+    }, 1200);
+
+    // Non-blocking check for redirect sign-in result
+    handleAuthRedirectResult()
+      .catch(err => console.warn("Notice: redirect auth result check bypassed:", err));
 
     let unsubTrans: (() => void) | null = null;
     let unsubCat: (() => void) | null = null;
     let unsubGoals: (() => void) | null = null;
 
-    const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
+    const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
+      clearTimeout(loadingTimeout);
       setUser(currentUser);
       setAuthLoading(false);
 
       if (currentUser) {
         setIsGuestMode(false);
-        showToast(`Conectado como ${currentUser.displayName || currentUser.email} (Nuvem Firebase)`);
+        showToast(`Conectado como ${currentUser.displayName || currentUser.email || 'Usuário'}`);
 
-        // Seed initial data to Firestore if user collections are empty
+        // Seed initial data asynchronously in background without blocking UI render
         const localTrans = getStoredTransactions();
         const localCats = getStoredCategories();
         const localGoals = getStoredSavingsGoals();
-        await seedInitialUserDataIfNeeded(currentUser.uid, localTrans, localCats, localGoals);
+        seedInitialUserDataIfNeeded(currentUser.uid, localTrans, localCats, localGoals)
+          .catch(err => console.warn("Background seed warning:", err));
 
         // Subscribe to user Firestore collections
         unsubTrans = subscribeToTransactions(currentUser.uid, (remoteTrans) => {
@@ -170,6 +178,7 @@ export default function App() {
     });
 
     return () => {
+      clearTimeout(loadingTimeout);
       unsubscribeAuth();
       if (unsubTrans) unsubTrans();
       if (unsubCat) unsubCat();
