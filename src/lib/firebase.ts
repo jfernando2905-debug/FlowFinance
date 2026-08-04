@@ -59,8 +59,10 @@ export const signInWithGoogle = async () => {
       }, { merge: true });
     }
     return user;
-  } catch (error) {
-    console.error("Error signing in with Google:", error);
+  } catch (error: any) {
+    if (error?.code !== 'auth/popup-closed-by-user' && error?.code !== 'auth/cancelled-popup-request') {
+      console.error("Error signing in with Google:", error);
+    }
     throw error;
   }
 };

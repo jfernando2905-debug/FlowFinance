@@ -19,8 +19,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       setErrorMsg(null);
       await onSignInGoogle();
     } catch (err: any) {
-      console.error(err);
-      setErrorMsg('Não foi possível concluir o login com o Google. Tente novamente.');
+      if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') {
+        setErrorMsg('A janela de login com o Google foi fechada antes da conclusão.');
+      } else if (err?.code === 'auth/popup-blocked') {
+        setErrorMsg('O pop-up de login foi bloqueado pelo seu navegador. Por favor, ative os pop-ups.');
+      } else {
+        console.error(err);
+        setErrorMsg('Não foi possível concluir o login com o Google. Tente novamente.');
+      }
     } finally {
       setIsLoading(false);
     }

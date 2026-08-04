@@ -179,8 +179,16 @@ export default function App() {
     try {
       await signInWithGoogle();
     } catch (error: any) {
+      if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
+        throw error;
+      }
+      if (error?.code === 'auth/popup-blocked') {
+        showToast('Pop-up de login bloqueado pelo navegador.');
+        throw error;
+      }
       console.error('Login failed:', error);
       showToast('Erro ao fazer login com Google.');
+      throw error;
     }
   };
 
