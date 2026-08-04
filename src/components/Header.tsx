@@ -88,6 +88,14 @@ export const Header: React.FC<HeaderProps> = ({
     onMonthChange(getCurrentMonthKey());
   };
 
+  const localUserStr = typeof window !== 'undefined' ? localStorage.getItem('flowfinance_local_user') : null;
+  let localUser: { displayName?: string; email?: string } | null = null;
+  try {
+    if (localUserStr) localUser = JSON.parse(localUserStr);
+  } catch (e) {
+    localUser = null;
+  }
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#09090B]/95 backdrop-blur-md transition-colors">
       {/* Top Banner Bar */}
@@ -241,6 +249,50 @@ export const Header: React.FC<HeaderProps> = ({
                       >
                         <LogOut className="w-4 h-4" />
                         <span>Sair da conta</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : localUser ? (
+                <div>
+                  <button
+                    onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                    className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-800 dark:text-white font-medium transition-all"
+                    title={localUser.email || 'Perfil Local'}
+                  >
+                    <div className="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs">
+                      {localUser.displayName ? localUser.displayName.charAt(0).toUpperCase() : 'L'}
+                    </div>
+                    <span className="hidden xl:inline max-w-[100px] truncate">
+                      {localUser.displayName || 'Usuário Local'}
+                    </span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                      Local
+                    </span>
+                  </button>
+
+                  {/* Dropdown Menu */}
+                  {isUserMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-3 z-50 space-y-2 animate-fade-in">
+                      <div className="px-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                          {localUser.displayName || 'Usuário Local'}
+                        </p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                          {localUser.email || 'Modo Dispositivo'}
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          setIsUserMenuOpen(false);
+                          localStorage.removeItem('flowfinance_local_user');
+                          onLogout();
+                        }}
+                        className="w-full text-left px-2 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Sair do modo local</span>
                       </button>
                     </div>
                   )}

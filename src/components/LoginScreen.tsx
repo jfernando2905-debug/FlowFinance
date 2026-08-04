@@ -30,7 +30,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     } catch (err: any) {
       console.error("Google Auth error:", err);
       if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/popup-blocked' || err?.code === 'auth/cancelled-popup-request') {
-        // Fallback to redirect mode if popup failed/closed/blocked
         try {
           setErrorMsg('Redirecionando para login seguro do Google...');
           await signInWithGoogleRedirect();
@@ -40,13 +39,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         }
       }
 
+      const currentDomain = window.location.hostname;
       if (err?.code === 'auth/unauthorized-domain') {
-        const currentDomain = window.location.hostname;
-        setErrorMsg(`Domínio não autorizado no Firebase (${currentDomain}). Adicione este domínio no Firebase Console > Authentication > Settings > Authorized domains.`);
+        setErrorMsg(`Domínio '${currentDomain}' não está na lista de Domínios Autorizados no Firebase. Adicione '${currentDomain}' e 'flowfinances.vercel.app' em Firebase Console > Authentication > Settings > Authorized domains.`);
       } else if (err?.code === 'auth/operation-not-allowed') {
-        setErrorMsg('O provedor de login do Google não está ativado no Firebase Console.');
+        setErrorMsg('O login do Google não está ativado. Vá até o Firebase Console > Authentication > Sign-in method e ative o provedor "Google".');
       } else {
-        setErrorMsg(err?.message || 'Não foi possível concluir o login com o Google. Tente pelo E-mail ou modo Convidado.');
+        setErrorMsg(`Erro de login (${err?.code || 'desconhecido'}). Você pode entrar imediatamente pelo botão "Entrar no App sem Firebase" abaixo.`);
       }
     } finally {
       setIsLoading(false);
@@ -77,14 +76,34 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }
     } catch (err: any) {
       console.error("Email auth error:", err);
-      if (err?.code === 'auth/user-not-found' || err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
+      if (err?.code === 'auth/operation-not-allowed') {
+        // Fallback: Save local profile and enter guest/local mode so user is never blocked!
+        const userObj = {
+          email,
+          displayName: displayName || email.split('@')[0] || 'Usuário Local',
+          isLocal: true
+        };
+        localStorage.setItem('flowfinance_local_user', JSON.stringify(userObj));
+        if (onContinueAsGuest) {
+          onContinueAsGuest();
+          return;
+        }
+        setErrorMsg('O provedor de E-mail/Senha está desativado no Firebase Console. Ative em Authentication > Sign-in method.');
+      } else if (err?.code === 'auth/user-not-found' || err?.code === 'auth/wrong-password' || err?.code === 'auth/invalid-credential') {
         setErrorMsg('E-mail ou senha incorretos.');
       } else if (err?.code === 'auth/email-already-in-use') {
         setErrorMsg('Este e-mail já está em uso.');
       } else if (err?.code === 'auth/weak-password') {
         setErrorMsg('A senha deve ter pelo menos 6 caracteres.');
       } else {
-        setErrorMsg(err?.message || 'Erro ao realizar autenticação.');
+        // Offer instant entry as local user on error
+        const userObj = {
+          email,
+          displayName: displayName || email.split('@')[0] || 'Usuário Local',
+          isLocal: true
+        };
+        localStorage.setItem('flowfinance_local_user', JSON.stringify(userObj));
+        setErrorMsg(`Não foi possível autenticar via Firebase (${err?.code || err?.message}). Clique abaixo para entrar no modo local com esta conta.`);
       }
     } finally {
       setIsLoading(false);
@@ -139,11 +158,34 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         {/* Clean Login Card */}
         <div className="p-6 sm:p-8 rounded-3xl bg-[#121215] border border-slate-800 shadow-2xl shadow-black/60 backdrop-blur-xl space-y-5 text-left">
           {errorMsg && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs leading-relaxed font-medium">
-              <div className="flex items-start gap-2">
+            <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs leading-relaxed font-medium space-y-3">
+              <div className="flex items-start gap-2.5">
                 <Info className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
+                <span className="flex-1">{errorMsg}</span>
               </div>
+
+              {onContinueAsGuest && (
+                <button
+                  type="button"
+                  onClick={onContinueAsGuest}
+                  className="w-full py-2.5 px-3 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>🚀 Entrar no App sem Firebase (Acesso Imediato)</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <details className="text-[11px] text-slate-400 border-t border-rose-500/20 pt-2 cursor-pointer">
+                <summary className="font-semibold text-indigo-400 hover:underline">
+                  💡 Como resolver no Firebase Console?
+                </summary>
+                <ol className="list-decimal list-inside space-y-1 mt-2 text-slate-300">
+                  <li>Acesse <b>console.firebase.google.com</b> &gt; projeto <b>flowfinance-174c7</b>.</li>
+                  <li>Vá em <b>Authentication</b> &gt; <b>Sign-in method</b>.</li>
+                  <li>Ative os provedores <b>Google</b> e <b>E-mail/Senha</b>.</li>
+                  <li>Em <b>Settings</b> &gt; <b>Authorized domains</b>, adicione <code>{window.location.hostname}</code> e <code>flowfinances.vercel.app</code>.</li>
+                </ol>
+              </details>
             </div>
           )}
 
