@@ -56,7 +56,12 @@ import { CheckCircle2, RotateCcw, Wallet } from 'lucide-react';
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
-  const [isGuestMode, setIsGuestMode] = useState<boolean>(false);
+  const [isGuestMode, setIsGuestMode] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('flowfinance_guest_mode') === 'true' || !!localStorage.getItem('flowfinance_local_user');
+    }
+    return false;
+  });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [currentMonthKey, setCurrentMonthKey] = useState<string>(getCurrentMonthKey());
@@ -200,10 +205,15 @@ export default function App() {
   const handleLogout = async () => {
     try {
       await logoutUser();
+      localStorage.removeItem('flowfinance_guest_mode');
+      localStorage.removeItem('flowfinance_local_user');
       setIsGuestMode(false);
       showToast('Sessão encerrada.');
     } catch (error) {
       console.error('Logout error:', error);
+      localStorage.removeItem('flowfinance_guest_mode');
+      localStorage.removeItem('flowfinance_local_user');
+      setIsGuestMode(false);
     }
   };
 
@@ -551,7 +561,10 @@ export default function App() {
     return (
       <LoginScreen
         onSignInGoogle={handleGoogleSignIn}
-        onContinueAsGuest={() => setIsGuestMode(true)}
+        onContinueAsGuest={() => {
+          localStorage.setItem('flowfinance_guest_mode', 'true');
+          setIsGuestMode(true);
+        }}
       />
     );
   }

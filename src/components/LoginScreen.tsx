@@ -177,13 +177,24 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
               <details className="text-[11px] text-slate-400 border-t border-rose-500/20 pt-2 cursor-pointer">
                 <summary className="font-semibold text-indigo-400 hover:underline">
-                  💡 Como resolver no Firebase Console?
+                  💡 Passo a passo para ativar no Firebase Console:
                 </summary>
-                <ol className="list-decimal list-inside space-y-1 mt-2 text-slate-300">
-                  <li>Acesse <b>console.firebase.google.com</b> &gt; projeto <b>flowfinance-174c7</b>.</li>
-                  <li>Vá em <b>Authentication</b> &gt; <b>Sign-in method</b>.</li>
-                  <li>Ative os provedores <b>Google</b> e <b>E-mail/Senha</b>.</li>
-                  <li>Em <b>Settings</b> &gt; <b>Authorized domains</b>, adicione <code>{window.location.hostname}</code> e <code>flowfinances.vercel.app</code>.</li>
+                <ol className="list-decimal list-inside space-y-1.5 mt-2 text-slate-300">
+                  <li>Acesse <b className="text-white">console.firebase.google.com</b> &gt; selecione o projeto <b className="text-white">flowfinance-174c7</b>.</li>
+                  <li>Vá em <b className="text-white">Authentication</b> &gt; aba <b className="text-white">Sign-in method</b>:
+                    <ul className="list-disc list-inside ml-3 mt-0.5 text-slate-400">
+                      <li>Clique em <b>Google</b> &gt; marque <b>Ativar</b> &gt; Salvar.</li>
+                      <li>Clique em <b>E-mail/Senha</b> &gt; marque <b>Ativar</b> &gt; Salvar.</li>
+                    </ul>
+                  </li>
+                  <li>Na aba <b className="text-white">Settings</b> &gt; <b className="text-white">Authorized domains</b>, adicione estes domínios:
+                    <ul className="list-disc list-inside ml-3 mt-0.5 text-slate-400 font-mono text-[10px]">
+                      <li><code>{window.location.hostname}</code></li>
+                      <li><code>flowfinances.vercel.app</code></li>
+                      <li><code>ais-dev-ryvwhdigpzzprou4tlpuoy-338619652103.us-east1.run.app</code></li>
+                      <li><code>ais-pre-ryvwhdigpzzprou4tlpuoy-338619652103.us-east1.run.app</code></li>
+                    </ul>
+                  </li>
                 </ol>
               </details>
             </div>
@@ -250,14 +261,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </button>
 
               {/* Guest / Local Option */}
-              <button
-                type="button"
-                onClick={handleGuestFirebase}
-                disabled={isLoading}
-                className="w-full py-3 px-4 rounded-2xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white font-semibold text-xs border border-slate-800/80 flex items-center justify-center transition-all cursor-pointer"
-              >
-                <span>Continuar sem login (Modo Convidado)</span>
-              </button>
+              {onContinueAsGuest && (
+                <button
+                  type="button"
+                  onClick={onContinueAsGuest}
+                  disabled={isLoading}
+                  className="w-full py-3 px-4 rounded-2xl bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-200 font-semibold text-xs border border-indigo-500/30 flex items-center justify-center transition-all cursor-pointer gap-2"
+                >
+                  <ArrowRight className="w-4 h-4 text-indigo-400" />
+                  <span>Entrar sem login (Acesso Imediato)</span>
+                </button>
+              )}
             </div>
           ) : (
             <form onSubmit={handleEmailAuth} className="space-y-3 pt-1">
