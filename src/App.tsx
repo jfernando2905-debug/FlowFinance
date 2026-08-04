@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
-import { auth, signInWithGoogle, logoutUser } from './lib/firebase';
+import { auth, signInWithGoogle, logoutUser, handleAuthRedirectResult } from './lib/firebase';
 import {
   subscribeToTransactions,
   subscribeToCategories,
@@ -115,6 +115,9 @@ export default function App() {
 
   // Firebase Auth listener and Firestore real-time sync
   useEffect(() => {
+    // Process redirect sign-in result if returning from Google Auth redirect
+    handleAuthRedirectResult().catch(err => console.error("Error processing redirect result:", err));
+
     let unsubTrans: (() => void) | null = null;
     let unsubCat: (() => void) | null = null;
     let unsubGoals: (() => void) | null = null;

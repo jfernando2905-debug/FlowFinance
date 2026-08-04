@@ -3,6 +3,8 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   User
@@ -41,7 +43,29 @@ googleProvider.setCustomParameters({ prompt: 'select_account' });
 const databaseId = firebaseConfigJson.firestoreDatabaseId || undefined;
 export const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
 
-// Auth helper functions
+// Handle redirect result on page load (essential for Vercel/mobile redirect login)
+export const handleAuthRedirectResult = async () => {
+  try {
+    const result = await getRedirectResult(auth);
+    if (result && result.user) {
+      const user = result.user;
+      const userRef = doc(db, 'users', user.uid);
+      await setDoc(userRef, {
+        uid: user.uid,
+        displayName: user.displayName || 'Usuário',
+        email: user.email || '',
+        photoURL: user.photoURL || '',
+        lastLogin: new Date().toISOString()
+      }, { merge: true });
+      return user;
+    }
+  } catch (error) {
+    console.error("Error handling redirect result:", error);
+  }
+  return null;
+};
+
+// Auth helper functions with fallback to redirect mode for cross-origin/Vercel issues
 export const signInWithGoogle = async () => {
   try {
     const result = await signInWithPopup(auth, googleProvider);
@@ -60,9 +84,22 @@ export const signInWithGoogle = async () => {
     }
     return user;
   } catch (error: any) {
-    if (error?.code !== 'auth/popup-closed-by-user' && error?.code !== 'auth/cancelled-popup-request') {
-      console.error("Error signing in with Google:", error);
+    console.warn("signInWithPopup failed or closed. Attempting fallback to signInWithRedirect...", error);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+      return null;
+    } catch (redirectError) {
+      console.error("Error signing in with redirect fallback:", redirectError);
+      throw redirectError;
     }
+  }
+};
+
+export const signInWithGoogleRedirect = async () => {
+  try {
+    await signInWithRedirect(auth, googleProvider);
+  } catch (error) {
+    console.error("Error initiating redirect sign in:", error);
     throw error;
   }
 };
@@ -77,3 +114,4 @@ export const logoutUser = async () => {
 };
 
 export { app };
+
