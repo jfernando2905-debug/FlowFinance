@@ -22,223 +22,32 @@ export const DEFAULT_CATEGORIES: Category[] = [
 ];
 
 /**
- * Generate initial sample dataset for realistic financial demo
+ * Empty dataset default
  */
 export function generateInitialSampleData(): Transaction[] {
-  const currentMonthKey = getCurrentMonthKey();
-  const [yearStr, monthStr] = currentMonthKey.split('-');
-  const currYear = parseInt(yearStr, 10);
-  const currMonth = parseInt(monthStr, 10);
-
-  const formatStrDate = (y: number, m: number, d: number) => {
-    const mPadded = String(m).padStart(2, '0');
-    const dPadded = String(d).padStart(2, '0');
-    return `${y}-${mPadded}-${dPadded}`;
-  };
-
-  const sampleList: Transaction[] = [];
-
-  // Generate for 3 consecutive months (last month, current month, next month)
-  [-1, 0, 1].forEach((monthOffset) => {
-    let targetMonth = currMonth + monthOffset;
-    let targetYear = currYear;
-    if (targetMonth <= 0) {
-      targetMonth += 12;
-      targetYear -= 1;
-    } else if (targetMonth > 12) {
-      targetMonth -= 12;
-      targetYear += 1;
-    }
-
-    const isPast = monthOffset < 0;
-    const isCurrent = monthOffset === 0;
-
-    // Income - Salary
-    sampleList.push({
-      id: `sample_sal_${targetYear}_${targetMonth}`,
-      description: 'Salário Mensal',
-      amount: 7200.00,
-      type: 'income',
-      category: 'cat_salario',
-      date: formatStrDate(targetYear, targetMonth, 5),
-      status: isPast || (isCurrent && new Date().getDate() >= 5) ? 'paid' : 'pending',
-      isRecurring: true,
-      createdAt: new Date().toISOString(),
-    });
-
-    // Income - Freelance
-    sampleList.push({
-      id: `sample_free_${targetYear}_${targetMonth}`,
-      description: 'Projeto UI/UX Freelance',
-      amount: 1850.00,
-      type: 'income',
-      category: 'cat_freelance',
-      date: formatStrDate(targetYear, targetMonth, 18),
-      status: isPast ? 'paid' : 'pending',
-      isRecurring: false,
-      createdAt: new Date().toISOString(),
-    });
-
-    // Fixed Expense - Aluguel
-    sampleList.push({
-      id: `sample_aluguel_${targetYear}_${targetMonth}`,
-      description: 'Aluguel + Condomínio',
-      amount: 2350.00,
-      type: 'expense',
-      category: 'cat_moradia',
-      date: formatStrDate(targetYear, targetMonth, 10),
-      status: isPast || (isCurrent && new Date().getDate() >= 10) ? 'paid' : 'pending',
-      isRecurring: true,
-      createdAt: new Date().toISOString(),
-    });
-
-    // Fixed Expense - Internet Fibra
-    sampleList.push({
-      id: `sample_internet_${targetYear}_${targetMonth}`,
-      description: 'Internet Fibra 600MB',
-      amount: 129.90,
-      type: 'expense',
-      category: 'cat_assinaturas',
-      date: formatStrDate(targetYear, targetMonth, 15),
-      status: isPast || (isCurrent && new Date().getDate() >= 15) ? 'paid' : 'pending',
-      isRecurring: true,
-      createdAt: new Date().toISOString(),
-    });
-
-    // Fixed Expense - Streaming
-    sampleList.push({
-      id: `sample_streaming_${targetYear}_${targetMonth}`,
-      description: 'Combo Streaming & Música',
-      amount: 64.90,
-      type: 'expense',
-      category: 'cat_assinaturas',
-      date: formatStrDate(targetYear, targetMonth, 22),
-      status: isPast ? 'paid' : 'pending',
-      isRecurring: true,
-      createdAt: new Date().toISOString(),
-    });
-
-    // Variable Expense - Mercado
-    sampleList.push({
-      id: `sample_mercado_${targetYear}_${targetMonth}_1`,
-      description: 'Supermercado da Semana',
-      amount: 480.35,
-      type: 'expense',
-      category: 'cat_alimentacao',
-      date: formatStrDate(targetYear, targetMonth, 8),
-      status: 'paid',
-      isRecurring: false,
-      createdAt: new Date().toISOString(),
-    });
-
-    if (isCurrent || isPast) {
-      sampleList.push({
-        id: `sample_mercado_${targetYear}_${targetMonth}_2`,
-        description: 'Feira e Hortifruti',
-        amount: 215.80,
-        type: 'expense',
-        category: 'cat_alimentacao',
-        date: formatStrDate(targetYear, targetMonth, 19),
-        status: isPast || (isCurrent && new Date().getDate() >= 19) ? 'paid' : 'pending',
-        isRecurring: false,
-        createdAt: new Date().toISOString(),
-      });
-
-      // Variable Expense - Combustível
-      sampleList.push({
-        id: `sample_posto_${targetYear}_${targetMonth}`,
-        description: 'Posto Shell - Gasolina Aditivada',
-        amount: 240.00,
-        type: 'expense',
-        category: 'cat_transporte',
-        date: formatStrDate(targetYear, targetMonth, 12),
-        status: 'paid',
-        isRecurring: false,
-        createdAt: new Date().toISOString(),
-      });
-    }
-  });
-
-  // Installment 1: Notebook Macbook - 6x of R$ 650.00 (Started 2 months ago)
-  const notebookGroupId = 'inst_group_notebook_101';
-  let startMonthNotebook = currMonth - 2;
-  let startYearNotebook = currYear;
-  if (startMonthNotebook <= 0) {
-    startMonthNotebook += 12;
-    startYearNotebook -= 1;
-  }
-  const startDateNotebook = formatStrDate(startYearNotebook, startMonthNotebook, 14);
-  const notebookDates = generateInstallmentDates(startDateNotebook, 6);
-
-  notebookDates.forEach((instDate, idx) => {
-    const instNumber = idx + 1;
-    const isPastInst = new Date(instDate) < new Date();
-    sampleList.push({
-      id: `sample_inst_nb_${instNumber}`,
-      description: `Notebook Dell Ultra (Parc. ${instNumber}/6)`,
-      amount: 650.00,
-      type: 'expense',
-      category: 'cat_compras',
-      date: instDate,
-      status: isPastInst ? 'paid' : 'pending',
-      isInstallment: true,
-      installmentGroupId: notebookGroupId,
-      currentInstallment: instNumber,
-      totalInstallments: 6,
-      originalTotalAmount: 3900.00,
-      createdAt: new Date().toISOString(),
-    });
-  });
-
-  // Installment 2: Pneus Carro - 4x of R$ 380.00 (Started 1 month ago)
-  const pneusGroupId = 'inst_group_pneus_202';
-  let startMonthPneus = currMonth - 1;
-  let startYearPneus = currYear;
-  if (startMonthPneus <= 0) {
-    startMonthPneus += 12;
-    startYearPneus -= 1;
-  }
-  const startDatePneus = formatStrDate(startYearPneus, startMonthPneus, 20);
-  const pneusDates = generateInstallmentDates(startDatePneus, 4);
-
-  pneusDates.forEach((instDate, idx) => {
-    const instNumber = idx + 1;
-    const isPastInst = new Date(instDate) < new Date();
-    sampleList.push({
-      id: `sample_inst_pneus_${instNumber}`,
-      description: `Jogo de Pneus Pirelli (Parc. ${instNumber}/4)`,
-      amount: 380.00,
-      type: 'expense',
-      category: 'cat_transporte',
-      date: instDate,
-      status: isPastInst ? 'paid' : 'pending',
-      isInstallment: true,
-      installmentGroupId: pneusGroupId,
-      currentInstallment: instNumber,
-      totalInstallments: 4,
-      originalTotalAmount: 1520.00,
-      createdAt: new Date().toISOString(),
-    });
-  });
-
-  return sampleList;
+  return [];
 }
 
 /**
- * Load transactions from LocalStorage or seed with sample data
+ * Load transactions from LocalStorage
  */
 export function getStoredTransactions(): Transaction[] {
   try {
     const data = localStorage.getItem(STORAGE_KEY_TRANSACTIONS);
     if (!data) {
-      const initial = generateInitialSampleData();
-      saveTransactions(initial);
-      return initial;
+      saveTransactions([]);
+      return [];
     }
-    return JSON.parse(data);
+    const parsed: Transaction[] = JSON.parse(data);
+    // Filter out any leftover sample/mock transactions
+    const cleanTransactions = parsed.filter((t) => !t.id || !t.id.startsWith('sample_'));
+    if (cleanTransactions.length !== parsed.length) {
+      saveTransactions(cleanTransactions);
+    }
+    return cleanTransactions;
   } catch (error) {
     console.error('Failed to load transactions from localStorage', error);
-    return generateInitialSampleData();
+    return [];
   }
 }
 
@@ -281,13 +90,15 @@ export function saveCategories(categories: Category[]): void {
 }
 
 /**
- * Reset to initial sample data
+ * Clear all transactions data
  */
+export function clearAllTransactions(): Transaction[] {
+  saveTransactions([]);
+  return [];
+}
 export function resetToSampleData(): Transaction[] {
-  const initial = generateInitialSampleData();
-  saveTransactions(initial);
-  saveCategories(DEFAULT_CATEGORIES);
-  return initial;
+  saveTransactions([]);
+  return [];
 }
 
 /**

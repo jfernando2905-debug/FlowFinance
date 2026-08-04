@@ -134,19 +134,41 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="space-y-6">
       {/* Top Welcome & KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Saldo Líquido */}
+        {/* Card 1: Saldo Total Acumulado */}
         <div className="p-5 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Saldo do Mês
+              Saldo Acumulado (Total)
             </span>
-            <div className={`p-2 rounded-xl ${summary.netBalance >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`}>
+            <div className={`p-2 rounded-xl ${(summary.accumulatedBalance ?? summary.netBalance) >= 0 ? 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`}>
               <Wallet className="w-5 h-5" />
             </div>
           </div>
 
           <div className="mt-3">
-            <div className={`text-2xl font-bold tracking-tight ${summary.netBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
+            <div className={`text-2xl font-bold tracking-tight ${(summary.accumulatedBalance ?? summary.netBalance) >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
+              {formatCurrency(summary.accumulatedBalance ?? summary.netBalance)}
+            </div>
+            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-100 dark:border-slate-800/80">
+              <span>Anterior: <strong className="text-slate-700 dark:text-slate-300">{formatCurrency(summary.previousBalance ?? 0)}</strong></span>
+              <span>Mês: <strong className={summary.netBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>{summary.netBalance >= 0 ? '+' : ''}{formatCurrency(summary.netBalance)}</strong></span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 2: Resultado do Mês */}
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              Resultado do Mês
+            </span>
+            <div className={`p-2 rounded-xl ${summary.netBalance >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`}>
+              {summary.netBalance >= 0 ? <TrendingUp className="w-5 h-5" /> : <TrendingDown className="w-5 h-5" />}
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <div className={`text-2xl font-bold tracking-tight ${summary.netBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
               {formatCurrency(summary.netBalance)}
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">

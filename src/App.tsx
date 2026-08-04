@@ -39,6 +39,8 @@ import {
   getMonthKeyFromDate
 } from './utils/formatters';
 import { Header } from './components/Header';
+import { Sidebar } from './components/Sidebar';
+import { BottomNav } from './components/BottomNav';
 import { Dashboard } from './components/Dashboard';
 import { TransactionList } from './components/TransactionList';
 import { RecurringExpenses } from './components/RecurringExpenses';
@@ -335,18 +337,36 @@ export default function App() {
       }
     });
 
+    // Calculate accumulated balance from all prior months (monthKey < currentMonthKey)
+    let previousBalance = 0;
+    transactions.forEach((t) => {
+      const tMonthKey = getMonthKeyFromDate(t.date);
+      if (tMonthKey < currentMonthKey) {
+        if (t.type === 'income') {
+          previousBalance += t.amount;
+        } else {
+          previousBalance -= t.amount;
+        }
+      }
+    });
+
+    const netBalance = totalIncome - totalExpenses;
+    const accumulatedBalance = previousBalance + netBalance;
+
     return {
       monthKey: currentMonthKey,
       totalIncome,
       totalExpenses,
-      netBalance: totalIncome - totalExpenses,
+      netBalance,
+      previousBalance,
+      accumulatedBalance,
       paidExpenses,
       pendingExpenses,
       paidIncome,
       pendingIncome,
       recurringExpensesTotal,
     };
-  }, [monthTransactions, currentMonthKey]);
+  }, [monthTransactions, transactions, currentMonthKey]);
 
   // Compute Notifications for pending or due items
   const notifications: NotificationItem[] = useMemo(() => {
@@ -576,7 +596,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors pb-12">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors pb-24 lg:pb-12">
       {/* Toast Banner Notification */}
       {toastMessage && (
         <div className="fixed top-20 right-4 z-50 p-3.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-bold border border-slate-700 animate-bounce">
@@ -585,45 +605,24 @@ export default function App() {
         </div>
       )}
 
-      {/* PWA Mobile Install Banner */}
-      {!isStandalone && showPwaBanner && (
-        <div className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 border-b border-indigo-500/30 px-3 py-2 text-white flex items-center justify-between gap-2 shadow-md">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 font-bold text-xs shadow-sm">
-              <Smartphone className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold truncate flex items-center gap-1.5">
-                <span>Instalar FlowFinance como App</span>
-                <span className="text-[9px] bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-1.5 py-0.5 rounded-full font-semibold">
-                  Nativo
-                </span>
-              </p>
-              <p className="text-[10px] text-indigo-200/90 truncate">
-                Acesso offline e velocidade de app nativo no seu smartphone!
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <button
-              onClick={() => setIsPwaModalOpen(true)}
-              className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
-            >
-              Instalar
-            </button>
-            <button
-              onClick={() => {
-                setShowPwaBanner(false);
-                localStorage.setItem('flowfinance_dismissed_pwa_banner', 'true');
-              }}
-              className="p-1 text-slate-400 hover:text-white transition-colors"
-              title="Fechar"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Desktop Sidebar Navigation */}
+      <Sidebar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        currentMonthKey={currentMonthKey}
+        onMonthChange={setCurrentMonthKey}
+        onOpenNewTransaction={() => {
+          setEditingTransaction(null);
+          setIsTransactionModalOpen(true);
+        }}
+        onOpenCategoryManager={() => setIsCategoryManagerOpen(true)}
+        user={user}
+        onSignInGoogle={handleGoogleSignIn}
+        onLogout={handleLogout}
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={handleToggleDarkMode}
+        onOpenPwaModal={() => setIsPwaModalOpen(true)}
+      />
 
       {/* Main App Header */}
       <Header
@@ -653,8 +652,8 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      {/* Main View Container */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+      {/* Main View Container (Padded for Desktop Sidebar) */}
+      <main className="lg:pl-64 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
         {activeTab === 'dashboard' && (
           <Dashboard
             summary={monthSummary}
@@ -726,17 +725,20 @@ export default function App() {
         )}
       </main>
 
-      {/* Footer & Sample Data Reset */}
-      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+      {/* Mobile Bottom Navigation Bar with Central (+) FAB */}
+      <BottomNav
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onOpenNewTransaction={() => {
+          setEditingTransaction(null);
+          setIsTransactionModalOpen(true);
+        }}
+        onOpenCategoryManager={() => setIsCategoryManagerOpen(true)}
+      />
+
+      {/* Footer */}
+      <footer className="lg:pl-64 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-6 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-4 text-xs text-slate-500">
         <p>© 2026 FlowFinance • Controle Financeiro Inteligente</p>
-        <button
-          onClick={handleResetData}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
-          title="Restaurar lançamentos e categorias originais de teste"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>Restaurar Dados de Exemplo</span>
-        </button>
       </footer>
 
       {/* Modals & Dialogs */}

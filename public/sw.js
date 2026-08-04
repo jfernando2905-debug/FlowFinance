@@ -61,8 +61,14 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Avoid intercepting external API routes or browser extensions
-  if (url.pathname.startsWith('/api') || url.protocol.startsWith('chrome-extension')) {
+  // Avoid intercepting external API routes, dev server modules, or browser extensions
+  if (
+    url.pathname.startsWith('/api') ||
+    url.pathname.startsWith('/@') ||
+    url.pathname.includes('/src/') ||
+    url.pathname.includes('node_modules') ||
+    url.protocol.startsWith('chrome-extension')
+  ) {
     return;
   }
 

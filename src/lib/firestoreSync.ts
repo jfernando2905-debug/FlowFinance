@@ -209,11 +209,13 @@ export async function seedInitialUserDataIfNeeded(
 
     const batch = writeBatch(db);
 
-    // Seed transactions
-    defaultTransactions.forEach((t) => {
-      const docRef = doc(db, 'users', uid, 'transactions', t.id);
-      batch.set(docRef, t);
-    });
+    // Seed non-sample transactions if any
+    defaultTransactions
+      .filter((t) => !t.id || !t.id.startsWith('sample_'))
+      .forEach((t) => {
+        const docRef = doc(db, 'users', uid, 'transactions', t.id);
+        batch.set(docRef, t);
+      });
 
     // Seed custom/system categories
     defaultCategories.forEach((c) => {

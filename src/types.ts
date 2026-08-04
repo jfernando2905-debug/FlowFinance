@@ -35,7 +35,9 @@ export interface MonthSummary {
   monthKey: string; // YYYY-MM
   totalIncome: number;
   totalExpenses: number;
-  netBalance: number;
+  netBalance: number; // Current month income - current month expenses
+  previousBalance: number; // Accumulated balance from all prior months
+  accumulatedBalance: number; // previousBalance + netBalance
   paidExpenses: number;
   pendingExpenses: number;
   paidIncome: number;
