@@ -1,12 +1,12 @@
 {
-  "projectId": "gen-lang-client-0576231546",
-  "appId": "1:705245044598:web:214bfe6ad9324bf5966457",
-  "apiKey": "AIzaSyCxQNhT1p4M1_UKI4OV3yd6rDaWjkzYQKI",
-  "authDomain": "gen-lang-client-0576231546.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-flowfinance-5749be23-0826-4e63-8c1e-90e543da9981",
-  "storageBucket": "gen-lang-client-0576231546.firebasestorage.app",
-  "messagingSenderId": "705245044598",
+  "projectId": "flowfinance-174c7",
+  "appId": "1:279470949560:web:e02defc2807a064fcaa04d",
+  "apiKey": "AIzaSyBaK7OKEsp2rsvrwzgiXjexgHW0wcZpWqU",
+  "authDomain": "flowfinance-174c7.firebaseapp.com",
+  "storageBucket": "flowfinance-174c7.firebasestorage.app",
+  "messagingSenderId": "279470949560",
   "measurementId": "",
-  "oAuthClientId": "705245044598-cjhfmvr8kpt450iu7ehin8bp6cvq7ee8.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "oAuthClientId": "",
+  "recaptchaSiteKey": "",
+  "firestoreDatabaseId": "(default)"
 }
