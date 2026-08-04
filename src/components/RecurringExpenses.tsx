@@ -83,19 +83,19 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
       </div>
 
       {/* Recurring Items List */}
-      <div className="bg-[#121214] rounded-2xl border border-slate-800 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <h3 className="font-bold text-sm text-white">
+      <div className="bg-white dark:bg-[#121214] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+          <h3 className="font-bold text-sm text-slate-900 dark:text-white">
             Lançamentos Recorrentes do Mês ({recurringList.length})
           </h3>
         </div>
 
         {recurringList.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
               <Repeat className="w-6 h-6" />
             </div>
-            <p className="font-semibold text-sm text-slate-200">
+            <p className="font-semibold text-sm text-slate-900 dark:text-slate-200">
               Nenhum gasto recorrente cadastrado
             </p>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
@@ -103,7 +103,7 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/80">
+          <div className="divide-y divide-slate-200 dark:divide-slate-800/80">
             {recurringList.map((item) => {
               const cat = categoryMap.get(item.category);
               const isIncome = item.type === 'income';
@@ -112,7 +112,7 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
               return (
                 <div
                   key={item.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-800/40 transition-colors"
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <div
@@ -123,13 +123,13 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
                     </div>
 
                     <div>
-                      <div className="font-bold text-sm text-white flex items-center gap-2">
+                      <div className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
                         <span>{item.description}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 font-semibold border border-indigo-500/20">
+                        <span className="text-[10px] px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-semibold border border-indigo-500/20">
                           Fixa Mensal
                         </span>
                       </div>
-                      <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5">
                         <span>{cat ? cat.name : 'Geral'}</span>
                         <span>•</span>
                         <span>Vencimento dia {item.date.split('-')[2]}</span>
@@ -139,7 +139,7 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
 
                   <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                     <div className="text-right">
-                      <div className={`font-bold text-sm ${isIncome ? 'text-emerald-400' : 'text-white'}`}>
+                      <div className={`font-bold text-sm ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
                         {formatCurrency(item.amount)}
                       </div>
                     </div>
@@ -148,8 +148,8 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
                       onClick={() => onToggleStatus(item.id)}
                       className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-all ${
                         isPaid
-                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                          : 'bg-amber-500/10 border-amber-500/20 text-amber-400 hover:bg-emerald-600 hover:text-white'
+                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                          : 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400 hover:bg-emerald-600 hover:text-white'
                       }`}
                     >
                       {isPaid ? <CheckCircle2 className="w-4 h-4" /> : <Clock className="w-4 h-4" />}

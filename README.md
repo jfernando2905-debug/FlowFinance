@@ -86,6 +86,30 @@
 
 ---
 
+## ☁️ Como Fazer Deploy na Vercel
+
+O projeto está pronto para ser publicado na Vercel em poucos passos:
+
+### Opção 1: Pela Interface Web da Vercel (Recomendado)
+1. Faça upload do código para o **GitHub** ou **GitLab**.
+2. Acesse [vercel.com](https://vercel.com) e clique em **Add New Project**.
+3. Importe o repositório do seu projeto.
+4. O Vercel detectará automaticamente a framework **Vite**:
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+5. Clique em **Deploy**.
+
+### Opção 2: Pelo Vercel CLI
+```bash
+npm install -g vercel
+vercel
+```
+
+> ⚠️ **Importante (Autenticação Google):**
+> Após publicar na Vercel, acesse o **Firebase Console** > **Authentication** > **Settings** > **Authorized domains** e adicione o domínio gerado pela Vercel (ex: `seu-app.vercel.app`) para permitir o login com Google na URL de produção.
+
+---
+
 ## 🔒 Regras de Segurança (Firestore Rules)
 
 Os dados no Firestore são isolados por usuário authenticated (`request.auth.uid == userId`):

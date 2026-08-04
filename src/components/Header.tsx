@@ -89,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800 bg-[#09090B]/95 backdrop-blur-md transition-colors">
+    <header className="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#09090B]/95 backdrop-blur-md transition-colors">
       {/* Top Banner Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-3">
@@ -99,38 +99,38 @@ export const Header: React.FC<HeaderProps> = ({
               <Wallet className="w-5 h-5" />
             </div>
             <div>
-              <span className="font-bold text-lg text-white tracking-tight block">
+              <span className="font-bold text-lg text-slate-900 dark:text-white tracking-tight block">
                 FlowFinance
               </span>
-              <p className="text-xs text-slate-400 hidden sm:block">
+              <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
                 Controle Financeiro Simples
               </p>
             </div>
           </div>
 
           {/* Month Selector Controls */}
-          <div className="flex items-center bg-[#121214] p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center bg-slate-100 dark:bg-[#121214] p-1 rounded-xl border border-slate-200 dark:border-slate-800">
             <button
               onClick={handlePrevMonth}
               title="Mês Anterior"
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all"
+              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
 
             <button
               onClick={handleCurrentMonth}
-              className="px-3 py-1 flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-indigo-400 transition-colors"
+              className="px-3 py-1 flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
               title="Ir para o mês atual"
             >
-              <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+              <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
               <span>{formatMonthYear(currentMonthKey)}</span>
             </button>
 
             <button
               onClick={handleNextMonth}
               title="Próximo Mês"
-              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition-all"
+              className="p-1.5 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -140,20 +140,20 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Quick Search */}
             <div className="relative hidden md:block w-48 lg:w-60">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
               <input
                 type="text"
                 placeholder="Buscar lançamentos..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-[#121214] border border-slate-800 text-slate-200 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
+                className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-[#121214] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
               />
             </div>
 
             {/* Notification Bell */}
             <button
               onClick={onOpenNotifications}
-              className="relative p-2 rounded-xl text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors"
+              className="relative p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-colors"
               title="Central de Notificações"
             >
               <Bell className="w-5 h-5" />
@@ -168,10 +168,10 @@ export const Header: React.FC<HeaderProps> = ({
             {onOpenPwaModal && (
               <button
                 onClick={onOpenPwaModal}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 text-xs font-semibold transition-all"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 text-xs font-semibold transition-all"
                 title="Instalar como App em Android/iOS"
               >
-                <Smartphone className="w-4 h-4 text-indigo-400" />
+                <Smartphone className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
                 <span className="hidden lg:inline">Instalar App</span>
               </button>
             )}
@@ -179,13 +179,13 @@ export const Header: React.FC<HeaderProps> = ({
             {/* Dark Mode Toggle */}
             <button
               onClick={onToggleDarkMode}
-              className="p-2 rounded-xl text-slate-400 hover:bg-slate-800/80 hover:text-white transition-colors"
+              className="p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-colors"
               title={isDarkMode ? 'Modo Claro' : 'Modo Escuro'}
             >
               {isDarkMode ? (
                 <Sun className="w-5 h-5 text-amber-400" />
               ) : (
-                <Moon className="w-5 h-5 text-slate-400" />
+                <Moon className="w-5 h-5 text-indigo-600" />
               )}
             </button>
 
@@ -195,7 +195,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div>
                   <button
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                    className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-xs text-white font-medium transition-all"
+                    className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-800 dark:text-white font-medium transition-all"
                     title={user.email || 'Perfil do Usuário'}
                   >
                     {user.photoURL ? (
@@ -213,20 +213,20 @@ export const Header: React.FC<HeaderProps> = ({
                     <span className="hidden xl:inline max-w-[100px] truncate">
                       {user.displayName || 'Usuário'}
                     </span>
-                    <CloudCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <CloudCheck className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400 shrink-0" />
                   </button>
 
                   {/* Dropdown Menu */}
                   {isUserMenuOpen && (
-                    <div className="absolute right-0 mt-2 w-56 bg-[#121214] border border-slate-800 rounded-2xl shadow-xl p-3 z-50 space-y-2 animate-fade-in">
-                      <div className="px-2 py-1.5 border-b border-slate-800">
-                        <p className="text-xs font-bold text-white truncate">
+                    <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-3 z-50 space-y-2 animate-fade-in">
+                      <div className="px-2 py-1.5 border-b border-slate-100 dark:border-slate-800">
+                        <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                           {user.displayName || 'Usuário Google'}
                         </p>
-                        <p className="text-[11px] text-slate-400 truncate">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                           {user.email}
                         </p>
-                        <div className="mt-1 flex items-center gap-1 text-[10px] text-emerald-400 font-semibold">
+                        <div className="mt-1 flex items-center gap-1 text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
                           <CloudCheck className="w-3 h-3" />
                           <span>Sincronizado com Firebase</span>
                         </div>
@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
                           setIsUserMenuOpen(false);
                           onLogout();
                         }}
-                        className="w-full text-left px-2 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
+                        className="w-full text-left px-2 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>Sair da conta</span>
@@ -248,7 +248,7 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 <button
                   onClick={onSignInGoogle}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 shadow-sm transition-all active:scale-95"
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-semibold border border-slate-200 dark:border-slate-700 shadow-sm transition-all active:scale-95"
                   title="Entrar com conta Google e sincronizar na nuvem"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
@@ -288,16 +288,16 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Tab Navigation */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-slate-800/80 py-2.5">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 border-t border-slate-200 dark:border-slate-800/80 py-2.5">
           <button
             onClick={() => onTabChange('dashboard')}
             className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
               activeTab === 'dashboard'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <PieChart className="w-4.5 h-4.5 shrink-0 text-indigo-300" />
+            <PieChart className="w-4.5 h-4.5 shrink-0 text-indigo-500 dark:text-indigo-300" />
             <span>Dashboard</span>
           </button>
 
@@ -306,10 +306,10 @@ export const Header: React.FC<HeaderProps> = ({
             className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
               activeTab === 'transactions'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <List className="w-4.5 h-4.5 shrink-0 text-indigo-300" />
+            <List className="w-4.5 h-4.5 shrink-0 text-indigo-500 dark:text-indigo-300" />
             <span>Lançamentos</span>
           </button>
 
@@ -318,10 +318,10 @@ export const Header: React.FC<HeaderProps> = ({
             className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
               activeTab === 'recurring'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <Repeat className="w-4.5 h-4.5 shrink-0 text-indigo-300" />
+            <Repeat className="w-4.5 h-4.5 shrink-0 text-indigo-500 dark:text-indigo-300" />
             <span>Gastos Recorrentes</span>
           </button>
 
@@ -330,10 +330,10 @@ export const Header: React.FC<HeaderProps> = ({
             className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
               activeTab === 'reports'
                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/80'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
-            <FileText className="w-4.5 h-4.5 shrink-0 text-indigo-300" />
+            <FileText className="w-4.5 h-4.5 shrink-0 text-indigo-500 dark:text-indigo-300" />
             <span>Relatórios (CSV / PDF)</span>
           </button>
         </div>

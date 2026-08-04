@@ -46,22 +46,22 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm transition-all">
-      <div className="relative w-full max-w-lg bg-[#121214] rounded-2xl shadow-2xl border border-slate-800 p-6 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <h3 className="font-bold text-base text-white">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#121214] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+          <h3 className="font-bold text-base text-slate-900 dark:text-white">
             Gerenciar Categorias
           </h3>
           <button
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white"
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Add Category Form */}
-        <form onSubmit={handleCreate} className="space-y-3 bg-slate-900 p-4 rounded-xl border border-slate-800 text-xs">
-          <span className="font-bold text-slate-200 block">Nova Categoria Personalizada</span>
+        <form onSubmit={handleCreate} className="space-y-3 bg-slate-50 dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs">
+          <span className="font-bold text-slate-900 dark:text-slate-200 block">Nova Categoria Personalizada</span>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
@@ -69,13 +69,13 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({
               placeholder="Nome da Categoria..."
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             />
 
             <select
               value={type}
               onChange={(e) => setType(e.target.value as any)}
-              className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             >
               <option value="expense">Despesa</option>
               <option value="income">Receita</option>
@@ -114,17 +114,17 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({
             {categories.map((cat) => (
               <div
                 key={cat.id}
-                className="p-2.5 rounded-xl border border-slate-800 bg-slate-900 flex items-center justify-between gap-2"
+                className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2 truncate">
                   <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                  <span className="font-semibold text-slate-200 truncate">{cat.name}</span>
+                  <span className="font-semibold text-slate-900 dark:text-slate-200 truncate">{cat.name}</span>
                 </div>
 
                 {cat.id.startsWith('cat_custom_') && (
                   <button
                     onClick={() => onDeleteCategory(cat.id)}
-                    className="text-slate-400 hover:text-rose-400 p-1 transition-colors"
+                    className="text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

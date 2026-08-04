@@ -61,7 +61,24 @@ export default function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [currentMonthKey, setCurrentMonthKey] = useState<string>(getCurrentMonthKey());
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('flowfinance_theme');
+      if (saved) return saved === 'dark';
+    }
+    return true;
+  });
+
+  // Sync document element class with dark mode state
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('flowfinance_theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('flowfinance_theme', 'light');
+    }
+  }, [isDarkMode]);
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   // Modals & Drawers state
@@ -87,19 +104,13 @@ export default function App() {
 
   // Load initial local data
   useEffect(() => {
+    // Apply stored data on mount
     const loadedTransactions = getStoredTransactions();
     const loadedCategories = getStoredCategories();
     const loadedGoals = getStoredSavingsGoals();
     setTransactions(loadedTransactions);
     setCategories(loadedCategories);
     setSavingsGoals(loadedGoals);
-
-    // Apply dark mode on mount
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
   }, []);
 
   // Firebase Auth listener and Firestore real-time sync
@@ -254,13 +265,7 @@ export default function App() {
 
   // Dark mode toggle
   const handleToggleDarkMode = () => {
-    const nextMode = !isDarkMode;
-    setIsDarkMode(nextMode);
-    if (nextMode) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    setIsDarkMode((prev) => !prev);
   };
 
   // Toast notification helper

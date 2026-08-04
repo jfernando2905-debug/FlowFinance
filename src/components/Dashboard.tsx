@@ -135,28 +135,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Top Welcome & KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Card 1: Saldo Líquido */}
-        <div className="p-5 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-700">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Saldo do Mês
             </span>
-            <div className={`p-2 rounded-xl ${summary.netBalance >= 0 ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'}`}>
+            <div className={`p-2 rounded-xl ${summary.netBalance >= 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`}>
               <Wallet className="w-5 h-5" />
             </div>
           </div>
 
           <div className="mt-3">
-            <div className={`text-2xl font-bold tracking-tight ${summary.netBalance >= 0 ? 'text-white' : 'text-rose-400'}`}>
+            <div className={`text-2xl font-bold tracking-tight ${summary.netBalance >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'}`}>
               {formatCurrency(summary.netBalance)}
             </div>
-            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-400">
+            <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
               {summary.netBalance >= 0 ? (
-                <span className="text-emerald-400 font-medium flex items-center">
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center">
                   <ArrowUpRight className="w-3.5 h-3.5 mr-0.5" />
                   {savingRate.toFixed(1)}% economizado
                 </span>
               ) : (
-                <span className="text-rose-400 font-medium flex items-center">
+                <span className="text-rose-600 dark:text-rose-400 font-medium flex items-center">
                   <ArrowDownRight className="w-3.5 h-3.5 mr-0.5" />
                   Atenção ao orçamento
                 </span>
@@ -166,67 +166,67 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Card 2: Receitas */}
-        <div className="p-5 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-700">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Receitas
             </span>
-            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
               <TrendingUp className="w-5 h-5" />
             </div>
           </div>
 
           <div className="mt-3">
-            <div className="text-2xl font-bold text-emerald-400 tracking-tight">
+            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tracking-tight">
               {formatCurrency(summary.totalIncome)}
             </div>
-            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Recebido: <strong className="text-slate-200">{formatCurrency(summary.paidIncome)}</strong></span>
+            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Recebido: <strong className="text-slate-800 dark:text-slate-200">{formatCurrency(summary.paidIncome)}</strong></span>
               {summary.pendingIncome > 0 && (
-                <span className="text-amber-400 font-medium">Pendente: {formatCurrency(summary.pendingIncome)}</span>
+                <span className="text-amber-600 dark:text-amber-400 font-medium">Pendente: {formatCurrency(summary.pendingIncome)}</span>
               )}
             </div>
           </div>
         </div>
 
         {/* Card 3: Despesas */}
-        <div className="p-5 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-700">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Despesas Totais
             </span>
-            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-400">
+            <div className="p-2 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400">
               <TrendingDown className="w-5 h-5" />
             </div>
           </div>
 
           <div className="mt-3">
-            <div className="text-2xl font-bold text-white tracking-tight">
+            <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               {formatCurrency(summary.totalExpenses)}
             </div>
-            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Pago: <strong className="text-emerald-400">{formatCurrency(summary.paidExpenses)}</strong></span>
-              <span>A Pagar: <strong className="text-amber-400">{formatCurrency(summary.pendingExpenses)}</strong></span>
+            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Pago: <strong className="text-emerald-600 dark:text-emerald-400">{formatCurrency(summary.paidExpenses)}</strong></span>
+              <span>A Pagar: <strong className="text-amber-600 dark:text-amber-400">{formatCurrency(summary.pendingExpenses)}</strong></span>
             </div>
           </div>
         </div>
 
         {/* Card 4: Gastos Recorrentes */}
-        <div className="p-5 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-700">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden transition-all hover:border-slate-300 dark:hover:border-slate-700">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Gastos Recorrentes
             </span>
-            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+            <div className="p-2 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
               <Repeat className="w-5 h-5" />
             </div>
           </div>
 
           <div className="mt-3">
-            <div className="text-2xl font-bold text-white tracking-tight">
+            <div className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               {formatCurrency(recurringTotal)}
             </div>
-            <div className="mt-1 text-[11px] text-slate-400">
+            <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
               Compromissos fixos do mês
             </div>
           </div>
@@ -244,7 +244,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         const goalRemaining = Math.max(0, goalAmount - currentSavings);
 
         return (
-          <div className="p-6 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm relative overflow-hidden space-y-4">
+          <div className="p-6 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden space-y-4">
             {/* Background glow when goal is reached */}
             {isGoalReached && (
               <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -252,19 +252,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className={`p-3 rounded-2xl ${isGoalReached ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'}`}>
+                <div className={`p-3 rounded-2xl ${isGoalReached ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30' : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20'}`}>
                   {isGoalReached ? <Trophy className="w-6 h-6 animate-bounce" /> : <Target className="w-6 h-6" />}
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-bold text-base text-white">
+                    <h3 className="font-bold text-base text-slate-900 dark:text-white">
                       {goalTitle}
                     </h3>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full font-semibold bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">
                       {formatMonthYear(currentMonthKey)}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                     Acompanhamento do seu objetivo financeiro no mês
                   </p>
                 </div>
@@ -272,41 +272,41 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
               <button
                 onClick={onOpenSavingsGoalModal}
-                className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0"
+                className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0"
               >
-                <Edit3 className="w-3.5 h-3.5 text-indigo-400" />
+                <Edit3 className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                 <span>Editar Meta</span>
               </button>
             </div>
 
             {/* Stats Row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-              <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80">
-                <span className="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">Meta Alvo</span>
-                <span className="text-lg font-bold text-white mt-0.5 block">{formatCurrency(goalAmount)}</span>
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block uppercase tracking-wider">Meta Alvo</span>
+                <span className="text-lg font-bold text-slate-900 dark:text-white mt-0.5 block">{formatCurrency(goalAmount)}</span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80">
-                <span className="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">Economia Realizada</span>
-                <span className={`text-lg font-bold mt-0.5 block ${currentSavings >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block uppercase tracking-wider">Economia Realizada</span>
+                <span className={`text-lg font-bold mt-0.5 block ${currentSavings >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
                   {formatCurrency(currentSavings)}
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800/80 flex flex-col justify-between">
-                <span className="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">Status da Meta</span>
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800/80 flex flex-col justify-between">
+                <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block uppercase tracking-wider">Status da Meta</span>
                 <div className="mt-1 flex items-center gap-1.5">
                   {isGoalReached ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold text-xs">
-                      <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 font-bold text-xs">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-500 dark:text-emerald-400" />
                       Meta Atingida! 🎉
                     </span>
                   ) : currentSavings > 0 ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold text-xs">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-bold text-xs">
                       {goalProgress.toFixed(0)}% Alcançado
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold text-xs">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-bold text-xs">
                       Atenção ao Saldo
                     </span>
                   )}
@@ -316,7 +316,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             {/* Progress Bar & Subtext */}
             <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between text-xs text-slate-400 font-medium">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-medium">
                 <span>Progresso ({goalProgress.toFixed(1)}%)</span>
                 <span>
                   {isGoalReached
@@ -325,30 +325,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </span>
               </div>
 
-              <div className="w-full h-3.5 bg-slate-900 rounded-full p-0.5 overflow-hidden border border-slate-800">
+              <div className="w-full h-3.5 bg-slate-100 dark:bg-slate-900 rounded-full p-0.5 overflow-hidden border border-slate-200 dark:border-slate-800">
                 <div
                   className={`h-full rounded-full transition-all duration-700 ${
                     isGoalReached
                       ? 'bg-gradient-to-r from-emerald-500 to-teal-400 shadow-sm shadow-emerald-500/50'
                       : currentSavings > 0
                       ? 'bg-gradient-to-r from-indigo-600 via-indigo-500 to-emerald-400'
-                      : 'bg-slate-700'
+                      : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                   style={{ width: `${clampedProgress}%` }}
                 />
               </div>
 
-              <p className="text-xs text-slate-400 pt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 pt-0.5">
                 {isGoalReached ? (
-                  <span className="text-emerald-400 font-medium">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
                     Excelente gestão! Você bateu sua meta de economia planejada para este mês.
                   </span>
                 ) : currentSavings > 0 ? (
                   <span>
-                    Mantenha suas despesas sob controle para economizar mais <strong className="text-slate-200">{formatCurrency(goalRemaining)}</strong> e atingir seu objetivo.
+                    Mantenha suas despesas sob controle para economizar mais <strong className="text-slate-800 dark:text-slate-200">{formatCurrency(goalRemaining)}</strong> e atingir seu objetivo.
                   </span>
                 ) : (
-                  <span className="text-amber-400">
+                  <span className="text-amber-600 dark:text-amber-400">
                     O saldo do mês está abaixo de zero. Reduza despesas não essenciais para começar a economizar.
                   </span>
                 )}
@@ -357,12 +357,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         );
       })()}
-
-
       {/* Charts Section: 2 Columns Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left Column (7 cols): Bar Chart - Evolução Mensal */}
-        <div className="lg:col-span-7 p-6 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm space-y-4">
+        <div className="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-bold text-sm text-slate-900 dark:text-white">
@@ -382,7 +380,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 <Tooltip
                   formatter={(value: any) => [formatCurrency(Number(value)), '']}
                   contentStyle={{
-                    backgroundColor: '#0f172a',
+                    backgroundColor: '#1e293b',
                     borderColor: '#334155',
                     borderRadius: '12px',
                     color: '#fff',
@@ -398,18 +396,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Right Column (5 cols): Donut Chart - Categoria */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 flex flex-col justify-between">
           <div>
-            <h3 className="font-bold text-sm text-white">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">
               Despesas por Categoria
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Distribuição do consumo do mês
             </p>
           </div>
 
           {categoryChartData.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400">
+            <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
               Nenhuma despesa registrada neste mês.
             </div>
           ) : (
@@ -436,8 +434,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <Tooltip
                       formatter={(val: any) => [formatCurrency(Number(val)), 'Valor']}
                       contentStyle={{
-                        backgroundColor: '#121214',
-                        borderColor: '#1e293b',
+                        backgroundColor: '#1e293b',
+                        borderColor: '#334155',
                         borderRadius: '12px',
                         color: '#fff',
                         fontSize: '12px',
@@ -458,12 +456,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           className="w-2.5 h-2.5 rounded-full shrink-0"
                           style={{ backgroundColor: item.color || CHART_COLORS[idx % CHART_COLORS.length] }}
                         />
-                        <span className="truncate text-slate-300 font-medium">
+                        <span className="truncate text-slate-700 dark:text-slate-300 font-medium">
                           {item.name}
                         </span>
                       </div>
                       <div className="text-right shrink-0">
-                        <span className="font-bold text-white">
+                        <span className="font-bold text-slate-900 dark:text-white">
                           {formatCurrency(item.value)}
                         </span>
                         <span className="text-[10px] text-slate-500 ml-1.5">
@@ -482,30 +480,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* Bottom Row: Pending Bills & Expense Composition */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Pending Bills List (7 cols) */}
-        <div className="lg:col-span-7 p-6 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm space-y-4">
+        <div className="lg:col-span-7 p-6 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-400" />
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-500 dark:text-amber-400" />
                 Contas e Lançamentos Pendentes ({pendingTransactions.length})
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Itens a vencer ou receber no mês selecionado
               </p>
             </div>
 
             <button
               onClick={onViewAllTransactions}
-              className="text-xs font-semibold text-indigo-400 hover:underline"
+              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
             >
               Ver todos
             </button>
           </div>
 
           {pendingTransactions.length === 0 ? (
-            <div className="p-8 text-center bg-slate-900/60 rounded-xl space-y-1 border border-slate-800/80">
-              <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" />
-              <p className="text-xs font-semibold text-slate-200">
+            <div className="p-8 text-center bg-slate-50 dark:bg-slate-900/60 rounded-xl space-y-1 border border-slate-200 dark:border-slate-800/80">
+              <CheckCircle2 className="w-6 h-6 text-emerald-500 dark:text-emerald-400 mx-auto" />
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                 Nenhum lançamento pendente
               </p>
               <p className="text-[11px] text-slate-500">
@@ -519,7 +517,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="p-3 rounded-xl border border-slate-800 bg-slate-900/50 flex items-center justify-between gap-3 text-xs"
+                    className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex items-center justify-between gap-3 text-xs"
                   >
                     <div className="flex items-center gap-3">
                       <div
@@ -530,15 +528,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       </div>
 
                       <div>
-                        <div className="font-semibold text-white flex items-center gap-1.5">
+                        <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                           <span>{item.description}</span>
                           {item.isInstallment && (
-                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 font-semibold border border-indigo-500/20">
+                            <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 font-semibold border border-indigo-500/20">
                               {item.currentInstallment}/{item.totalInstallments}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
                           <span>{cat ? cat.name : 'Geral'}</span>
                           <span>•</span>
                           <span>Vence {formatDateBR(item.date)}</span>
@@ -547,13 +545,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
 
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className={`font-bold ${item.type === 'income' ? 'text-emerald-400' : 'text-white'}`}>
+                      <span className={`font-bold ${item.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
                         {formatCurrency(item.amount)}
                       </span>
 
                       <button
                         onClick={() => onToggleStatus(item.id)}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-semibold text-[11px] hover:bg-emerald-600 hover:text-white transition-all"
+                        className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold text-[11px] hover:bg-emerald-600 hover:text-white transition-all"
                       >
                         Pagar
                       </button>
@@ -566,12 +564,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         {/* Expense Composition (5 cols) */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-[#121214] border border-slate-800 shadow-sm space-y-4">
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
           <div>
-            <h3 className="font-bold text-sm text-white">
+            <h3 className="font-bold text-sm text-slate-900 dark:text-white">
               Perfil dos Gastos do Mês
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Recorrentes vs Parcelados vs Variáveis
             </p>
           </div>
@@ -580,15 +578,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Recorrentes */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                  <Repeat className="w-3.5 h-3.5 text-indigo-400" />
+                <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <Repeat className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
                   Fixos & Recorrentes
                 </span>
-                <span className="font-bold text-white">
+                <span className="font-bold text-slate-900 dark:text-white">
                   {formatCurrency(recurringTotal)}
                 </span>
               </div>
-              <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+              <div className="w-full h-2 bg-slate-100 dark:bg-slate-900 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-indigo-500 rounded-full"
                   style={{
@@ -601,15 +599,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Parcelados */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-purple-400" />
+                <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-purple-500 dark:text-purple-400" />
                   Compras Parceladas
                 </span>
-                <span className="font-bold text-white">
+                <span className="font-bold text-slate-900 dark:text-white">
                   {formatCurrency(installmentTotal)}
                 </span>
               </div>
-              <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+              <div className="w-full h-2 bg-slate-100 dark:bg-slate-900 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-purple-500 rounded-full"
                   style={{
@@ -622,15 +620,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
             {/* Variáveis */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-300 flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-amber-400" />
+                <span className="font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                  <DollarSign className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
                   Variáveis / Avulsos
                 </span>
-                <span className="font-bold text-white">
+                <span className="font-bold text-slate-900 dark:text-white">
                   {formatCurrency(variableTotal)}
                 </span>
               </div>
-              <div className="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+              <div className="w-full h-2 bg-slate-100 dark:bg-slate-900 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-amber-500 rounded-full"
                   style={{
@@ -641,9 +639,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
           </div>
 
-          <div className="p-3.5 bg-indigo-500/10 rounded-xl border border-indigo-500/20 text-xs text-indigo-300 space-y-1">
-            <span className="font-bold block text-indigo-400">💡 Dica Financeira</span>
-            <p className="text-[11px] text-slate-300 leading-relaxed">
+          <div className="p-3.5 bg-indigo-500/10 rounded-xl border border-indigo-500/20 text-xs text-indigo-700 dark:text-indigo-300 space-y-1">
+            <span className="font-bold block text-indigo-600 dark:text-indigo-400">💡 Dica Financeira</span>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
               Manter compromissos fixos abaixo de 50% da sua receita garante margem para imprevistos e investimentos.
             </p>
           </div>

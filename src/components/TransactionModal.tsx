@@ -128,15 +128,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm transition-all overflow-y-auto">
-      <div className="relative w-full max-w-lg bg-[#121214] rounded-2xl shadow-2xl border border-slate-800 my-8 overflow-hidden">
+      <div className="relative w-full max-w-lg bg-white dark:bg-[#121214] rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 my-8 overflow-hidden">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800">
-          <h2 className="text-base font-bold text-white">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
             {editingTransaction ? 'Editar Lançamento' : 'Novo Lançamento'}
           </h2>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -145,13 +145,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         {/* Modal Body / Form */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-medium">
               {errorMsg}
             </div>
           )}
 
           {/* Type Toggle: Receita vs Despesa */}
-          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-900 rounded-xl border border-slate-800">
+          <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={() => {
@@ -162,7 +162,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               className={`py-2 rounded-lg font-semibold transition-all ${
                 type === 'expense'
                   ? 'bg-rose-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Despesa (Saída)
@@ -177,7 +177,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               className={`py-2 rounded-lg font-semibold transition-all ${
                 type === 'income'
                   ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Receita (Entrada)
@@ -187,7 +187,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           {/* Description & Value */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2 space-y-1">
-              <label className="font-semibold text-slate-300">
+              <label className="font-semibold text-slate-700 dark:text-slate-300">
                 Descrição
               </label>
               <input
@@ -195,16 +195,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 placeholder="Ex: Supermercado, Salário, Internet"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-300">
+              <label className="font-semibold text-slate-700 dark:text-slate-300">
                 Valor Total (R$)
               </label>
               <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-500">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400 dark:text-slate-500">
                   R$
                 </span>
                 <input
@@ -213,7 +213,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   placeholder="0,00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
-                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                  className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
                 />
               </div>
             </div>
@@ -223,14 +223,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="font-semibold text-slate-300">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
                   Categoria
                 </label>
                 {onManageCategories && (
                   <button
                     type="button"
                     onClick={onManageCategories}
-                    className="text-[11px] text-indigo-400 hover:underline font-semibold"
+                    className="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
                   >
                     + Gerenciar
                   </button>
@@ -239,7 +239,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               >
                 {filteredCategories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -250,21 +250,21 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-slate-300">
+              <label className="font-semibold text-slate-700 dark:text-slate-300">
                 Data do Lançamento / Vencimento
               </label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
               />
             </div>
           </div>
 
           {/* Payment Status Switch */}
           <div className="space-y-1">
-            <label className="font-semibold text-slate-300">
+            <label className="font-semibold text-slate-700 dark:text-slate-300">
               Status do Pagamento
             </label>
             <div className="grid grid-cols-2 gap-2">
@@ -273,11 +273,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 onClick={() => setStatus('paid')}
                 className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-2 font-semibold transition-all ${
                   status === 'paid'
-                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-                    : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400'
+                    : 'border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>{type === 'income' ? 'Recebido' : 'Pago'}</span>
               </button>
 
@@ -286,11 +286,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 onClick={() => setStatus('pending')}
                 className={`py-2 px-3 rounded-xl border flex items-center justify-center gap-2 font-semibold transition-all ${
                   status === 'pending'
-                    ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
-                    : 'border-slate-800 text-slate-400 hover:bg-slate-800'
+                    ? 'bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400'
+                    : 'border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <Clock className="w-4 h-4 text-amber-400" />
+                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Pendente / A Vencer</span>
               </button>
             </div>
@@ -298,7 +298,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           {/* Special Options: Recurring vs Installment */}
           {!editingTransaction && (
-            <div className="pt-2 border-t border-slate-800 space-y-3">
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
               <div className="flex items-center justify-between">
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
@@ -310,8 +310,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     }}
                     className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 accent-indigo-600"
                   />
-                  <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
-                    <Repeat className="w-4 h-4 text-indigo-400" />
+                  <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold">
+                    <Repeat className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                     <span>Lançamento Recorrente (Mensal)</span>
                   </div>
                 </label>
@@ -329,8 +329,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       }}
                       className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 accent-indigo-600"
                     />
-                    <div className="flex items-center gap-1.5 text-slate-200 font-semibold">
-                      <Layers className="w-4 h-4 text-purple-400" />
+                    <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold">
+                      <Layers className="w-4 h-4 text-purple-600 dark:text-purple-400" />
                       <span>Compra Parcelada</span>
                     </div>
                   </label>
@@ -341,10 +341,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               {isInstallment && (
                 <div className="p-3 bg-purple-500/10 rounded-xl border border-purple-500/20 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold text-purple-200">
+                    <span className="font-semibold text-purple-700 dark:text-purple-200">
                       Número de Parcelas
                     </span>
-                    <span className="font-bold text-purple-300">
+                    <span className="font-bold text-purple-700 dark:text-purple-300">
                       {installmentsCount}x de {formatCurrency(installmentValue)}
                     </span>
                   </div>
@@ -360,7 +360,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
                   {/* Installment Dates Preview Box */}
                   <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center gap-1 text-[11px] text-purple-300 font-semibold">
+                    <div className="flex items-center gap-1 text-[11px] text-purple-700 dark:text-purple-300 font-semibold">
                       <Info className="w-3.5 h-3.5" />
                       <span>Cronograma gerado para os meses subsequentes:</span>
                     </div>
@@ -368,12 +368,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       {previewDates.map((pDate, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center justify-between p-1.5 bg-slate-900 rounded-lg border border-purple-500/20 text-[11px]"
+                          className="flex items-center justify-between p-1.5 bg-slate-100 dark:bg-slate-900 rounded-lg border border-purple-500/20 text-[11px]"
                         >
-                          <span className="font-medium text-slate-300">
+                          <span className="font-medium text-slate-700 dark:text-slate-300">
                             Parcela {idx + 1}/{installmentsCount} ({formatDateBR(pDate)})
                           </span>
-                          <span className="font-bold text-purple-400">
+                          <span className="font-bold text-purple-600 dark:text-purple-400">
                             {formatCurrency(installmentValue)}
                           </span>
                         </div>
@@ -387,7 +387,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
           {/* Notes */}
           <div className="space-y-1 pt-1">
-            <label className="font-semibold text-slate-300">
+            <label className="font-semibold text-slate-700 dark:text-slate-300">
               Observações (Opcional)
             </label>
             <textarea
@@ -395,16 +395,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               placeholder="Anotações adicionais..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
             />
           </div>
 
           {/* Modal Actions */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl font-semibold text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
+              className="px-4 py-2 rounded-xl font-semibold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors"
             >
               Cancelar
             </button>
