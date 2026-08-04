@@ -5,6 +5,9 @@ import {
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signInAnonymously,
   signOut as firebaseSignOut,
   onAuthStateChanged,
   User
@@ -21,7 +24,7 @@ import {
 } from 'firebase/firestore';
 import firebaseConfigJson from '../../firebase-applet-config.json';
 
-// Use provisioned config from firebase-applet-config.json, with fallback to user's config
+// Use provisioned config from firebase-applet-config.json
 const firebaseConfig = {
   apiKey: firebaseConfigJson.apiKey || "AIzaSyBaK7OKEsp2rsvrwzgiXjexgHW0wcZpWqU",
   authDomain: firebaseConfigJson.authDomain || "flowfinance-174c7.firebaseapp.com",
@@ -61,17 +64,17 @@ export const handleAuthRedirectResult = async () => {
     }
   } catch (error) {
     console.error("Error handling redirect result:", error);
+    throw error;
   }
   return null;
 };
 
-// Auth helper functions with fallback to redirect mode for cross-origin/Vercel issues
+// Google Sign-In with popup
 export const signInWithGoogle = async () => {
   try {
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
     
-    // Create/update user document in Firestore
     if (user) {
       const userRef = doc(db, 'users', user.uid);
       await setDoc(userRef, {
@@ -84,17 +87,12 @@ export const signInWithGoogle = async () => {
     }
     return user;
   } catch (error: any) {
-    console.warn("signInWithPopup failed or closed. Attempting fallback to signInWithRedirect...", error);
-    try {
-      await signInWithRedirect(auth, googleProvider);
-      return null;
-    } catch (redirectError) {
-      console.error("Error signing in with redirect fallback:", redirectError);
-      throw redirectError;
-    }
+    console.error("signInWithPopup error:", error?.code, error?.message);
+    throw error;
   }
 };
 
+// Google Sign-In via Redirect
 export const signInWithGoogleRedirect = async () => {
   try {
     await signInWithRedirect(auth, googleProvider);
@@ -102,6 +100,46 @@ export const signInWithGoogleRedirect = async () => {
     console.error("Error initiating redirect sign in:", error);
     throw error;
   }
+};
+
+// Email & Password Sign-In / Register
+export const signInWithEmail = async (email: string, pass: string) => {
+  const userCred = await signInWithEmailAndPassword(auth, email, pass);
+  return userCred.user;
+};
+
+export const registerWithEmail = async (email: string, pass: string, displayName: string) => {
+  const userCred = await createUserWithEmailAndPassword(auth, email, pass);
+  const user = userCred.user;
+  if (user) {
+    const userRef = doc(db, 'users', user.uid);
+    await setDoc(userRef, {
+      uid: user.uid,
+      displayName: displayName || 'Usuário',
+      email: user.email || email,
+      photoURL: '',
+      lastLogin: new Date().toISOString()
+    }, { merge: true });
+  }
+  return user;
+};
+
+// Anonymous / Guest Login via Firebase Auth
+export const signInGuestFirebase = async () => {
+  const userCred = await signInAnonymously(auth);
+  const user = userCred.user;
+  if (user) {
+    const userRef = doc(db, 'users', user.uid);
+    await setDoc(userRef, {
+      uid: user.uid,
+      displayName: 'Convidado',
+      email: '',
+      photoURL: '',
+      isAnonymous: true,
+      lastLogin: new Date().toISOString()
+    }, { merge: true });
+  }
+  return user;
 };
 
 export const logoutUser = async () => {
@@ -114,4 +152,5 @@ export const logoutUser = async () => {
 };
 
 export { app };
+
 
