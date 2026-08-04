@@ -1,0 +1,721 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { User, onAuthStateChanged } from 'firebase/auth';
+import { auth, signInWithGoogle, logoutUser } from './lib/firebase';
+import {
+  subscribeToTransactions,
+  subscribeToCategories,
+  subscribeToSavingsGoals,
+  saveTransactionFirestore,
+  deleteTransactionFirestore,
+  saveCategoryFirestore,
+  deleteCategoryFirestore,
+  saveSavingsGoalFirestore,
+  seedInitialUserDataIfNeeded
+} from './lib/firestoreSync';
+import {
+  ActiveTab,
+  Category,
+  FilterOptions,
+  MonthSummary,
+  NotificationItem,
+  Transaction,
+  PaymentStatus,
+  SavingsGoal
+} from './types';
+import {
+  getStoredTransactions,
+  saveTransactions,
+  getStoredCategories,
+  saveCategories,
+  resetToSampleData,
+  getStoredSavingsGoals,
+  saveSavingsGoal
+} from './utils/storage';
+
+import {
+  getCurrentMonthKey,
+  getDaysRemaining,
+  generateInstallmentDates,
+  getMonthKeyFromDate
+} from './utils/formatters';
+import { Header } from './components/Header';
+import { Dashboard } from './components/Dashboard';
+import { TransactionList } from './components/TransactionList';
+import { RecurringExpenses } from './components/RecurringExpenses';
+import { Reports } from './components/Reports';
+import { TransactionModal } from './components/TransactionModal';
+import { NotificationCenter } from './components/NotificationCenter';
+import { ConfirmModal } from './components/ConfirmModal';
+import { CategoryManager } from './components/CategoryManager';
+import { SavingsGoalModal } from './components/SavingsGoalModal';
+import { PwaInstallModal } from './components/PwaInstallModal';
+import { LoginScreen } from './components/LoginScreen';
+import { CheckCircle2, RotateCcw, Wallet } from 'lucide-react';
+
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [isGuestMode, setIsGuestMode] = useState<boolean>(false);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [currentMonthKey, setCurrentMonthKey] = useState<string>(getCurrentMonthKey());
+  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Modals & Drawers state
+  const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
+  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  
+  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [deletingTransaction, setDeletingTransaction] = useState<Transaction | null>(null);
+
+  const [isCategoryManagerOpen, setIsCategoryManagerOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Financial Goals state
+  const [savingsGoals, setSavingsGoals] = useState<Record<string, SavingsGoal>>({});
+  const [isSavingsGoalModalOpen, setIsSavingsGoalModalOpen] = useState(false);
+
+  // PWA Install state
+  const [isPwaModalOpen, setIsPwaModalOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isIOS, setIsIOS] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
+
+  // Load initial local data
+  useEffect(() => {
+    const loadedTransactions = getStoredTransactions();
+    const loadedCategories = getStoredCategories();
+    const loadedGoals = getStoredSavingsGoals();
+    setTransactions(loadedTransactions);
+    setCategories(loadedCategories);
+    setSavingsGoals(loadedGoals);
+
+    // Apply dark mode on mount
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, []);
+
+  // Firebase Auth listener and Firestore real-time sync
+  useEffect(() => {
+    let unsubTrans: (() => void) | null = null;
+    let unsubCat: (() => void) | null = null;
+    let unsubGoals: (() => void) | null = null;
+
+    const unsubscribeAuth = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      setAuthLoading(false);
+
+      if (currentUser) {
+        setIsGuestMode(false);
+        showToast(`Conectado como ${currentUser.displayName || currentUser.email} (Nuvem Firebase)`);
+
+        // Seed initial data to Firestore if user collections are empty
+        const localTrans = getStoredTransactions();
+        const localCats = getStoredCategories();
+        const localGoals = getStoredSavingsGoals();
+        await seedInitialUserDataIfNeeded(currentUser.uid, localTrans, localCats, localGoals);
+
+        // Subscribe to user Firestore collections
+        unsubTrans = subscribeToTransactions(currentUser.uid, (remoteTrans) => {
+          if (remoteTrans && remoteTrans.length > 0) {
+            setTransactions(remoteTrans);
+            saveTransactions(remoteTrans);
+          }
+        });
+
+        unsubCat = subscribeToCategories(currentUser.uid, (remoteCats) => {
+          if (remoteCats && remoteCats.length > 0) {
+            setCategories(remoteCats);
+            saveCategories(remoteCats);
+          }
+        });
+
+        unsubGoals = subscribeToSavingsGoals(currentUser.uid, (remoteGoals) => {
+          if (remoteGoals && Object.keys(remoteGoals).length > 0) {
+            setSavingsGoals(remoteGoals);
+          }
+        });
+      } else {
+        // Unsubscribe remote listeners when logged out
+        if (unsubTrans) unsubTrans();
+        if (unsubCat) unsubCat();
+        if (unsubGoals) unsubGoals();
+
+        // Restore local storage fallback data
+        setTransactions(getStoredTransactions());
+        setCategories(getStoredCategories());
+        setSavingsGoals(getStoredSavingsGoals());
+      }
+    });
+
+    return () => {
+      unsubscribeAuth();
+      if (unsubTrans) unsubTrans();
+      if (unsubCat) unsubCat();
+      if (unsubGoals) unsubGoals();
+    };
+  }, []);
+
+  // Google Sign-In Handler
+  const handleGoogleSignIn = async () => {
+    try {
+      await signInWithGoogle();
+    } catch (error: any) {
+      console.error('Login failed:', error);
+      showToast('Erro ao fazer login com Google.');
+    }
+  };
+
+  // Logout Handler
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+      setIsGuestMode(false);
+      showToast('Sessão encerrada.');
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+  };
+
+  // Detect PWA Installation environment
+  useEffect(() => {
+    // Check if running in standalone mode (already installed PWA)
+    const isInStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (window.navigator as any).standalone === true;
+    setIsStandalone(isInStandalone);
+
+    // Check if device is iOS
+    const userAgent = window.navigator.userAgent.toLowerCase();
+    const isIosDevice = /iphone|ipad|ipod/.test(userAgent);
+    setIsIOS(isIosDevice);
+
+    // Listen for Chrome/Android beforeinstallprompt
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
+  }, []);
+
+  // Helper to handle saving financial goal
+  const handleSaveSavingsGoal = async (
+    monthKey: string,
+    goalData: { title: string; targetAmount: number },
+    applyToAll: boolean
+  ) => {
+    let updated = saveSavingsGoal(monthKey, goalData);
+    if (applyToAll) {
+      updated = saveSavingsGoal('default', goalData);
+    }
+    setSavingsGoals(updated);
+
+    if (user) {
+      await saveSavingsGoalFirestore(user.uid, monthKey, goalData);
+      if (applyToAll) {
+        await saveSavingsGoalFirestore(user.uid, 'default', goalData);
+      }
+    }
+
+    showToast('Meta de economia atualizada com sucesso!');
+  };
+
+  // Get current month goal or default fallback
+  const currentSavingsGoal: SavingsGoal = savingsGoals[currentMonthKey] ||
+    savingsGoals['default'] || {
+      monthKey: currentMonthKey,
+      title: 'Meta de Economia Mensal',
+      targetAmount: 2000,
+    };
+
+  const [filters, setFilters] = useState<FilterOptions>({
+    monthKey: currentMonthKey,
+    searchQuery: '',
+    category: 'all',
+    type: 'all',
+    status: 'all',
+  });
+
+  // Sync filters month key when user navigates month
+  useEffect(() => {
+    setFilters((prev) => ({ ...prev, monthKey: currentMonthKey }));
+  }, [currentMonthKey]);
+
+  // Dark mode toggle
+  const handleToggleDarkMode = () => {
+    const nextMode = !isDarkMode;
+    setIsDarkMode(nextMode);
+    if (nextMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  };
+
+  // Toast notification helper
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 3000);
+  };
+
+  // Filter transactions for the selected month
+  const monthTransactions = useMemo(() => {
+    return transactions.filter((t) => getMonthKeyFromDate(t.date) === currentMonthKey);
+  }, [transactions, currentMonthKey]);
+
+  // Calculate Month Summary metrics
+  const monthSummary: MonthSummary = useMemo(() => {
+    let totalIncome = 0;
+    let totalExpenses = 0;
+    let paidExpenses = 0;
+    let pendingExpenses = 0;
+    let paidIncome = 0;
+    let pendingIncome = 0;
+    let recurringExpensesTotal = 0;
+
+    monthTransactions.forEach((t) => {
+      if (t.type === 'income') {
+        totalIncome += t.amount;
+        if (t.status === 'paid') paidIncome += t.amount;
+        else pendingIncome += t.amount;
+      } else {
+        totalExpenses += t.amount;
+        if (t.status === 'paid') paidExpenses += t.amount;
+        else pendingExpenses += t.amount;
+
+        if (t.isRecurring) {
+          recurringExpensesTotal += t.amount;
+        }
+      }
+    });
+
+    return {
+      monthKey: currentMonthKey,
+      totalIncome,
+      totalExpenses,
+      netBalance: totalIncome - totalExpenses,
+      paidExpenses,
+      pendingExpenses,
+      paidIncome,
+      pendingIncome,
+      recurringExpensesTotal,
+    };
+  }, [monthTransactions, currentMonthKey]);
+
+  // Compute Notifications for pending or due items
+  const notifications: NotificationItem[] = useMemo(() => {
+    return transactions
+      .filter((t) => t.status === 'pending')
+      .map((t) => {
+        const daysLeft = getDaysRemaining(t.date);
+        let type: 'due_soon' | 'overdue' | 'reminder' = 'reminder';
+
+        if (daysLeft < 0) {
+          type = 'overdue';
+        } else if (daysLeft <= 7) {
+          type = 'due_soon';
+        }
+
+        const isIncome = t.type === 'income';
+        const title = isIncome
+          ? `Receita a receber: ${t.description}`
+          : `Conta a vencer: ${t.description}`;
+
+        const desc = daysLeft < 0
+          ? `Atrasado há ${Math.abs(daysLeft)} dia(s) (${t.date})`
+          : daysLeft === 0
+          ? 'Vence HOJE!'
+          : `Vence em ${daysLeft} dia(s)`;
+
+        return {
+          id: `notif_${t.id}`,
+          transactionId: t.id,
+          title,
+          description: desc,
+          dueDate: t.date,
+          amount: t.amount,
+          type,
+          daysLeft,
+          read: false,
+        };
+      })
+      .sort((a, b) => a.daysLeft - b.daysLeft);
+  }, [transactions]);
+
+  // Handle Save (Create or Update)
+  const handleSaveTransaction = async (data: Partial<Transaction> & { totalInstallmentsCount?: number }) => {
+    let updatedList = [...transactions];
+    let itemsToSave: Transaction[] = [];
+
+    if (editingTransaction) {
+      // Edit single transaction
+      const updatedItem = { ...editingTransaction, ...data, amount: data.amount || editingTransaction.amount } as Transaction;
+      updatedList = updatedList.map((t) =>
+        t.id === editingTransaction.id ? updatedItem : t
+      );
+      itemsToSave.push(updatedItem);
+      showToast('Lançamento atualizado com sucesso!');
+    } else {
+      // Create new transaction
+      if (data.isInstallment && data.totalInstallmentsCount && data.totalInstallmentsCount > 1) {
+        // Generate Installments across subsequent months
+        const totalCount = data.totalInstallmentsCount;
+        const totalAmount = data.amount || 0;
+        const perInstallmentAmount = totalAmount / totalCount;
+        const groupId = `grp_${Date.now()}`;
+        const installmentDates = generateInstallmentDates(data.date || new Date().toISOString().substring(0, 10), totalCount);
+
+        const newInstallmentRecords: Transaction[] = installmentDates.map((instDate, idx) => {
+          const instNum = idx + 1;
+          return {
+            id: `trans_${Date.now()}_${instNum}`,
+            description: `${data.description} (Parc. ${instNum}/${totalCount})`,
+            amount: perInstallmentAmount,
+            type: data.type || 'expense',
+            category: data.category || 'cat_outros',
+            date: instDate,
+            status: idx === 0 ? (data.status || 'paid') : 'pending',
+            isInstallment: true,
+            installmentGroupId: groupId,
+            currentInstallment: instNum,
+            totalInstallments: totalCount,
+            originalTotalAmount: totalAmount,
+            notes: data.notes,
+            createdAt: new Date().toISOString(),
+          };
+        });
+
+        updatedList = [...newInstallmentRecords, ...updatedList];
+        itemsToSave = newInstallmentRecords;
+        showToast(`${totalCount} parcelas geradas com sucesso!`);
+      } else {
+        // Single regular or recurring transaction
+        const newRecord: Transaction = {
+          id: `trans_${Date.now()}`,
+          description: data.description || '',
+          amount: data.amount || 0,
+          type: data.type || 'expense',
+          category: data.category || 'cat_outros',
+          date: data.date || new Date().toISOString().substring(0, 10),
+          status: data.status || 'paid',
+          isRecurring: data.isRecurring || false,
+          notes: data.notes,
+          createdAt: new Date().toISOString(),
+        };
+
+        updatedList = [newRecord, ...updatedList];
+        itemsToSave.push(newRecord);
+        showToast('Novo lançamento cadastrado com sucesso!');
+      }
+    }
+
+    setTransactions(updatedList);
+    saveTransactions(updatedList);
+
+    if (user) {
+      for (const item of itemsToSave) {
+        await saveTransactionFirestore(user.uid, item);
+      }
+    }
+
+    setEditingTransaction(null);
+  };
+
+  // Toggle Payment Status (Paid vs Pending)
+  const handleToggleStatus = async (transactionId: string) => {
+    let targetItem: Transaction | null = null;
+    const updated = transactions.map((t) => {
+      if (t.id === transactionId) {
+        const nextStatus: PaymentStatus = t.status === 'paid' ? 'pending' : 'paid';
+        targetItem = { ...t, status: nextStatus };
+        return targetItem;
+      }
+      return t;
+    });
+
+    setTransactions(updated);
+    saveTransactions(updated);
+
+    if (user && targetItem) {
+      await saveTransactionFirestore(user.uid, targetItem);
+    }
+
+    showToast('Status do pagamento atualizado!');
+  };
+
+  // Handle Delete Confirmation
+  const handleConfirmDelete = async (deleteScope: 'single' | 'all_installments') => {
+    if (!deletingTransaction) return;
+
+    let updated: Transaction[];
+    let idsToDelete: string[] = [];
+
+    if (deleteScope === 'all_installments' && deletingTransaction.installmentGroupId) {
+      const itemsToDelete = transactions.filter((t) => t.installmentGroupId === deletingTransaction.installmentGroupId);
+      idsToDelete = itemsToDelete.map((t) => t.id);
+      updated = transactions.filter((t) => t.installmentGroupId !== deletingTransaction.installmentGroupId);
+      showToast('Todas as parcelas da compra foram removidas.');
+    } else {
+      idsToDelete.push(deletingTransaction.id);
+      updated = transactions.filter((t) => t.id !== deletingTransaction.id);
+      showToast('Lançamento removido.');
+    }
+
+    setTransactions(updated);
+    saveTransactions(updated);
+
+    if (user) {
+      for (const id of idsToDelete) {
+        await deleteTransactionFirestore(user.uid, id);
+      }
+    }
+
+    setIsConfirmModalOpen(false);
+    setDeletingTransaction(null);
+  };
+
+  // Reset demo data
+  const handleResetData = () => {
+    const freshData = resetToSampleData();
+    setTransactions(freshData);
+    showToast('Dados de exemplo restaurados!');
+  };
+
+  // Save new custom category
+  const handleSaveCategory = async (newCat: Category) => {
+    const updated = [...categories, newCat];
+    setCategories(updated);
+    saveCategories(updated);
+    if (user) {
+      await saveCategoryFirestore(user.uid, newCat);
+    }
+    showToast(`Categoria "${newCat.name}" criada!`);
+  };
+
+  // Delete category
+  const handleDeleteCategory = async (catId: string) => {
+    const updated = categories.filter((c) => c.id !== catId);
+    setCategories(updated);
+    saveCategories(updated);
+    if (user) {
+      await deleteCategoryFirestore(user.uid, catId);
+    }
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-[#09090b] text-white flex flex-col items-center justify-center p-4">
+        <div className="relative">
+          <div className="w-16 h-16 rounded-3xl bg-gradient-to-tr from-indigo-600 via-indigo-500 to-emerald-400 p-0.5 animate-pulse shadow-xl shadow-indigo-500/20">
+            <div className="w-full h-full bg-[#09090b] rounded-[22px] flex items-center justify-center">
+              <Wallet className="w-8 h-8 text-indigo-400" />
+            </div>
+          </div>
+        </div>
+        <p className="mt-4 text-xs font-semibold text-slate-400 animate-pulse">Carregando FlowFinance...</p>
+      </div>
+    );
+  }
+
+  if (!user && !isGuestMode) {
+    return (
+      <LoginScreen
+        onSignInGoogle={handleGoogleSignIn}
+        onContinueAsGuest={() => setIsGuestMode(true)}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors pb-12">
+      {/* Toast Banner Notification */}
+      {toastMessage && (
+        <div className="fixed top-20 right-4 z-50 p-3.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-bold border border-slate-700 animate-bounce">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* Main App Header */}
+      <Header
+        currentMonthKey={currentMonthKey}
+        onMonthChange={setCurrentMonthKey}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        notifications={notifications}
+        onOpenNotifications={() => setIsNotificationOpen(true)}
+        isDarkMode={isDarkMode}
+        onToggleDarkMode={handleToggleDarkMode}
+        onOpenNewTransaction={() => {
+          setEditingTransaction(null);
+          setIsTransactionModalOpen(true);
+        }}
+        searchQuery={searchQuery}
+        onSearchChange={(q) => {
+          setSearchQuery(q);
+          setFilters((f) => ({ ...f, searchQuery: q }));
+          if (q && activeTab !== 'transactions') {
+            setActiveTab('transactions');
+          }
+        }}
+        onOpenPwaModal={() => setIsPwaModalOpen(true)}
+        user={user}
+        onSignInGoogle={handleGoogleSignIn}
+        onLogout={handleLogout}
+      />
+
+      {/* Main View Container */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+        {activeTab === 'dashboard' && (
+          <Dashboard
+            summary={monthSummary}
+            currentMonthKey={currentMonthKey}
+            transactions={monthTransactions}
+            categories={categories}
+            allTransactions={transactions}
+            savingsGoal={currentSavingsGoal}
+            onOpenSavingsGoalModal={() => setIsSavingsGoalModalOpen(true)}
+            onOpenNewTransaction={() => {
+              setEditingTransaction(null);
+              setIsTransactionModalOpen(true);
+            }}
+            onToggleStatus={handleToggleStatus}
+            onViewAllTransactions={() => setActiveTab('transactions')}
+          />
+        )}
+
+
+        {activeTab === 'transactions' && (
+          <TransactionList
+            transactions={transactions}
+            categories={categories}
+            filters={filters}
+            onFilterChange={setFilters}
+            onEditTransaction={(t) => {
+              setEditingTransaction(t);
+              setIsTransactionModalOpen(true);
+            }}
+            onDeleteTransaction={(t) => {
+              setDeletingTransaction(t);
+              setIsConfirmModalOpen(true);
+            }}
+            onToggleStatus={handleToggleStatus}
+            onOpenNewTransaction={() => {
+              setEditingTransaction(null);
+              setIsTransactionModalOpen(true);
+            }}
+          />
+        )}
+
+        {activeTab === 'recurring' && (
+          <RecurringExpenses
+            transactions={monthTransactions}
+            categories={categories}
+            onOpenNewTransaction={() => {
+              setEditingTransaction(null);
+              setIsTransactionModalOpen(true);
+            }}
+            onEditTransaction={(t) => {
+              setEditingTransaction(t);
+              setIsTransactionModalOpen(true);
+            }}
+            onDeleteTransaction={(t) => {
+              setDeletingTransaction(t);
+              setIsConfirmModalOpen(true);
+            }}
+            onToggleStatus={handleToggleStatus}
+          />
+        )}
+
+        {activeTab === 'reports' && (
+          <Reports
+            currentMonthKey={currentMonthKey}
+            summary={monthSummary}
+            transactions={monthTransactions}
+            categories={categories}
+          />
+        )}
+      </main>
+
+      {/* Footer & Sample Data Reset */}
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <p>© 2026 FlowFinance • Controle Financeiro Inteligente</p>
+        <button
+          onClick={handleResetData}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200/60 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+          title="Restaurar lançamentos e categorias originais de teste"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Restaurar Dados de Exemplo</span>
+        </button>
+      </footer>
+
+      {/* Modals & Dialogs */}
+      <TransactionModal
+        isOpen={isTransactionModalOpen}
+        onClose={() => setIsTransactionModalOpen(false)}
+        onSave={handleSaveTransaction}
+        categories={categories}
+        editingTransaction={editingTransaction}
+        onManageCategories={() => setIsCategoryManagerOpen(true)}
+      />
+
+      <NotificationCenter
+        isOpen={isNotificationOpen}
+        onClose={() => setIsNotificationOpen(false)}
+        notifications={notifications}
+        onMarkAsPaid={handleToggleStatus}
+        onMarkAllAsRead={() => setIsNotificationOpen(false)}
+      />
+
+      <ConfirmModal
+        isOpen={isConfirmModalOpen}
+        onClose={() => setIsConfirmModalOpen(false)}
+        transaction={deletingTransaction}
+        onConfirmDelete={handleConfirmDelete}
+      />
+
+      <CategoryManager
+        isOpen={isCategoryManagerOpen}
+        onClose={() => setIsCategoryManagerOpen(false)}
+        categories={categories}
+        onSaveCategory={handleSaveCategory}
+        onDeleteCategory={handleDeleteCategory}
+      />
+
+      <SavingsGoalModal
+        isOpen={isSavingsGoalModalOpen}
+        onClose={() => setIsSavingsGoalModalOpen(false)}
+        currentMonthKey={currentMonthKey}
+        currentGoal={currentSavingsGoal}
+        onSaveGoal={handleSaveSavingsGoal}
+      />
+
+      <PwaInstallModal
+        isOpen={isPwaModalOpen}
+        onClose={() => setIsPwaModalOpen(false)}
+        deferredPrompt={deferredPrompt}
+        isIOS={isIOS}
+        isStandalone={isStandalone}
+        onInstallSuccess={() => {
+          setToastMessage('Aplicativo pronto para uso na tela inicial!');
+          setTimeout(() => setToastMessage(null), 3000);
+        }}
+      />
+    </div>
+  );
+}
+

@@ -1,0 +1,6 @@
+{
+  "name": "FlowFinance",
+  "description": "SaaS minimalista e intuitivo de controle financeiro pessoal e empresarial com receitas, despesas parceladas, relatórios CSV/PDF, dashboards e lembretes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
