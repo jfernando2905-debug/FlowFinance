@@ -50,7 +50,7 @@ import { CategoryManager } from './components/CategoryManager';
 import { SavingsGoalModal } from './components/SavingsGoalModal';
 import { PwaInstallModal } from './components/PwaInstallModal';
 import { LoginScreen } from './components/LoginScreen';
-import { CheckCircle2, RotateCcw, Wallet } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Wallet, Smartphone, X } from 'lucide-react';
 
 
 export default function App() {
@@ -61,6 +61,12 @@ export default function App() {
       return localStorage.getItem('flowfinance_guest_mode') === 'true' || !!localStorage.getItem('flowfinance_local_user');
     }
     return false;
+  });
+  const [showPwaBanner, setShowPwaBanner] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('flowfinance_dismissed_pwa_banner') !== 'true';
+    }
+    return true;
   });
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -576,6 +582,46 @@ export default function App() {
         <div className="fixed top-20 right-4 z-50 p-3.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-bold border border-slate-700 animate-bounce">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
           <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* PWA Mobile Install Banner */}
+      {!isStandalone && showPwaBanner && (
+        <div className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 border-b border-indigo-500/30 px-3 py-2 text-white flex items-center justify-between gap-2 shadow-md">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 font-bold text-xs shadow-sm">
+              <Smartphone className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-bold truncate flex items-center gap-1.5">
+                <span>Instalar FlowFinance como App</span>
+                <span className="text-[9px] bg-indigo-500/30 text-indigo-200 border border-indigo-400/30 px-1.5 py-0.5 rounded-full font-semibold">
+                  Nativo
+                </span>
+              </p>
+              <p className="text-[10px] text-indigo-200/90 truncate">
+                Acesso offline e velocidade de app nativo no seu smartphone!
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              onClick={() => setIsPwaModalOpen(true)}
+              className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
+            >
+              Instalar
+            </button>
+            <button
+              onClick={() => {
+                setShowPwaBanner(false);
+                localStorage.setItem('flowfinance_dismissed_pwa_banner', 'true');
+              }}
+              className="p-1 text-slate-400 hover:text-white transition-colors"
+              title="Fechar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
