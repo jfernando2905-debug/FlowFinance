@@ -49,10 +49,7 @@ export const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app)
 // Handle redirect result on page load (essential for Vercel/mobile redirect login)
 export const handleAuthRedirectResult = async () => {
   try {
-    const redirectPromise = getRedirectResult(auth);
-    const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 1000));
-    const result = await Promise.race([redirectPromise, timeoutPromise]);
-
+    const result = await getRedirectResult(auth);
     if (result && result.user) {
       const user = result.user;
       const userRef = doc(db, 'users', user.uid);
@@ -66,7 +63,7 @@ export const handleAuthRedirectResult = async () => {
       return user;
     }
   } catch (error) {
-    console.warn("Error or timeout handling redirect result:", error);
+    console.error("Error handling redirect result:", error);
   }
   return null;
 };

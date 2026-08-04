@@ -115,14 +115,14 @@ export default function App() {
 
   // Firebase Auth listener and Firestore real-time sync
   useEffect(() => {
-    // Safety timeout: Ensure authLoading never stays stuck true for more than 1.2s
+    // Safety timeout: Ensure authLoading never stays stuck true for more than 4s
     const loadingTimeout = setTimeout(() => {
       setAuthLoading(false);
-    }, 1200);
+    }, 4000);
 
-    // Non-blocking check for redirect sign-in result
+    // Process redirect sign-in result if returning from Google Auth redirect
     handleAuthRedirectResult()
-      .catch(err => console.warn("Notice: redirect auth result check bypassed:", err));
+      .catch(err => console.warn("Notice: redirect auth result check:", err));
 
     let unsubTrans: (() => void) | null = null;
     let unsubCat: (() => void) | null = null;
