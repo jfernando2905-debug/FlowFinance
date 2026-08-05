@@ -13,7 +13,9 @@ import {
   User
 } from 'firebase/auth';
 import {
-  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   doc,
   setDoc,
   getDoc,
@@ -42,9 +44,13 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-// Firestore instance (with specific databaseId if provisioned)
+// Firestore instance (with persistent multi-tab offline cache enabled for PWA)
 const databaseId = firebaseConfigJson.firestoreDatabaseId || undefined;
-export const db = databaseId ? getFirestore(app, databaseId) : getFirestore(app);
+export const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({
+    tabManager: persistentMultipleTabManager()
+  })
+}, databaseId);
 
 // Handle redirect result on page load (essential for Vercel/mobile redirect login)
 export const handleAuthRedirectResult = async () => {

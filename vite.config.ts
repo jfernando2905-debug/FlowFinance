@@ -10,15 +10,14 @@ export default defineConfig(() => {
       react(),
       tailwindcss(),
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         injectRegister: 'auto',
         includeAssets: [
           'favicon.ico',
           'favicon.svg',
           'apple-touch-icon.png',
           'icons/*.png',
-          'screenshots/*.png',
-          'manifest.webmanifest'
+          'screenshots/*.png'
         ],
         manifest: {
           id: '/',
@@ -148,7 +147,10 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json,webmanifest}'],
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           navigateFallback: '/index.html',
           runtimeCaching: [
             {
@@ -204,7 +206,8 @@ export default defineConfig(() => {
           ]
         },
         devOptions: {
-          enabled: false
+          enabled: true,
+          suppressWarnings: true
         }
       })
     ],
