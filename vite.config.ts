@@ -102,18 +102,18 @@ export default defineConfig(() => {
           ],
           screenshots: [
             {
-              src: '/screenshots/desktop.png',
-              sizes: '1280x720',
-              type: 'image/png',
-              form_factor: 'wide',
-              label: 'Dashboard e Relatórios Financeiros do FlowFinance'
+              ssrc: "screenshots/screenshot-mobile.png",
+              sizes: "207x590",
+              type: "image/png",
+              form_factor: "narrow",
+              label: "FlowFinance Mobile"
             },
             {
-              src: '/screenshots/mobile.png',
-              sizes: '720x1280',
-              type: 'image/png',
-              form_factor: 'narrow',
-              label: 'Gestão de Lançamentos em Smartphones'
+              src: "screenshots/screenshot-desktop.png",
+              sizes: "546x590",
+              type: "image/png",
+              form_factor: "wide",
+              label: "FlowFinance Desktop"
             }
           ],
           shortcuts: [
