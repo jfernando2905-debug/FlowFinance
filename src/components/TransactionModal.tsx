@@ -9,18 +9,25 @@ import {
   Clock,
   Repeat,
   Layers,
-  Info
+  Info,
+  Target,
+  CreditCard as CardIcon,
+  AlertTriangle
 } from 'lucide-react';
-import { Category, Transaction, TransactionType, PaymentStatus } from '../types';
-import { formatCurrency, formatDateBR, generateInstallmentDates } from '../utils/formatters';
+import { Category, Transaction, TransactionType, PaymentStatus, CreditCard } from '../types';
+import { formatCurrency, formatDateBR, generateInstallmentDates, formatMonthYear } from '../utils/formatters';
+import { isCreditCardCategory, calculateCreditCardInvoiceDetails, calculateCardLimits } from '../utils/creditCard';
 
 interface TransactionModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (transactionData: Partial<Transaction> & { totalInstallmentsCount?: number }) => void;
   categories: Category[];
+  creditCards?: CreditCard[];
+  allTransactions?: Transaction[];
   editingTransaction?: Transaction | null;
   onManageCategories?: () => void;
+  initialIsGoalContribution?: boolean;
 }
 
 export const TransactionModal: React.FC<TransactionModalProps> = ({
@@ -28,51 +35,70 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   onClose,
   onSave,
   categories,
+  creditCards = [],
+  allTransactions = [],
   editingTransaction,
   onManageCategories,
+  initialIsGoalContribution = false,
 }) => {
   const [type, setType] = useState<TransactionType>('expense');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
+  const [cardId, setCardId] = useState<string>('');
   const [date, setDate] = useState(new Date().toISOString().substring(0, 10));
   const [status, setStatus] = useState<PaymentStatus>('paid');
   const [isRecurring, setIsRecurring] = useState(false);
+  const [isGoalContribution, setIsGoalContribution] = useState(false);
   const [isInstallment, setIsInstallment] = useState(false);
   const [installmentsCount, setInstallmentsCount] = useState(2);
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [ignoreLimitWarning, setIgnoreLimitWarning] = useState(false);
 
-  // Populate state when editing
+  // Populate state when editing or opening
   useEffect(() => {
     if (editingTransaction) {
       setType(editingTransaction.type);
       setDescription(editingTransaction.description);
       setAmount(editingTransaction.amount.toString());
       setCategory(editingTransaction.category);
+      setCardId(editingTransaction.cardId || (creditCards[0]?.id || ''));
       setDate(editingTransaction.date);
       setStatus(editingTransaction.status);
       setIsRecurring(editingTransaction.isRecurring || false);
+      setIsGoalContribution(editingTransaction.isGoalContribution || false);
       setIsInstallment(editingTransaction.isInstallment || false);
       setInstallmentsCount(editingTransaction.totalInstallments || 2);
       setNotes(editingTransaction.notes || '');
     } else {
       resetForm();
     }
-  }, [editingTransaction, isOpen]);
+  }, [editingTransaction, isOpen, initialIsGoalContribution, creditCards]);
 
   const resetForm = () => {
     setType('expense');
-    setDescription('');
+    setDescription(initialIsGoalContribution ? 'Aporte para Meta / Reserva' : '');
     setAmount('');
     setDate(new Date().toISOString().substring(0, 10));
     setStatus('paid');
     setIsRecurring(false);
+    setIsGoalContribution(initialIsGoalContribution);
     setIsInstallment(false);
     setInstallmentsCount(2);
     setNotes('');
     setErrorMsg('');
+    setIgnoreLimitWarning(false);
+    setCardId(creditCards[0]?.id || '');
+
     if (categories.length > 0) {
+      if (initialIsGoalContribution) {
+        const reservaCat = categories.find((c) => c.id === 'cat_reserva' || c.name.toLowerCase().includes('reserva') || c.name.toLowerCase().includes('meta'));
+        if (reservaCat) {
+          setCategory(reservaCat.id);
+          return;
+        }
+      }
       const defaultCat = categories.find((c) => c.type === 'expense' || c.type === 'both');
       setCategory(defaultCat ? defaultCat.id : categories[0].id);
     }
@@ -90,6 +116,24 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   // Generate date preview for installments
   const previewDates = isInstallment && date ? generateInstallmentDates(date, installmentsCount) : [];
+
+  // Check if current selection is Credit Card category or cardId selected
+  const isCardCategory = type === 'expense' && (isCreditCardCategory(category, categories) || Boolean(cardId));
+  const activeCard = creditCards.find((c) => c.id === cardId) || creditCards[0];
+
+  const cardInvoiceDetails = isCardCategory ? calculateCreditCardInvoiceDetails(
+    date,
+    activeCard?.closingDay || 26,
+    activeCard?.dueDay || 0,
+    activeCard?.id
+  ) : null;
+
+  // Limit check logic for Credit Card purchases
+  const cardLimitInfo = activeCard ? calculateCardLimits(activeCard, allTransactions, categories, creditCards.length) : null;
+
+  // Calculate if this new expense will exceed card limit
+  const isExceedingLimit = isCardCategory && cardLimitInfo && (numAmount > cardLimitInfo.availableLimit);
+  const excessAmount = isExceedingLimit && cardLimitInfo ? numAmount - cardLimitInfo.availableLimit : 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,15 +154,26 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       return;
     }
 
+    // Check if category selected is a reserve category
+    const selectedCat = categories.find((c) => c.id === category);
+    const catIsReserve = selectedCat && (
+      selectedCat.id === 'cat_reserva' ||
+      selectedCat.name.toLowerCase().includes('reserva') ||
+      selectedCat.name.toLowerCase().includes('meta')
+    );
+
     onSave({
       description: description.trim(),
       amount: numAmount,
       type,
       category,
+      cardId: isCardCategory ? (cardId || activeCard?.id) : undefined,
       date,
       status,
       isRecurring,
+      isGoalContribution: isGoalContribution || Boolean(catIsReserve),
       isInstallment,
+      creditCardInfo: cardInvoiceDetails || undefined,
       notes: notes.trim(),
       totalInstallmentsCount: isInstallment ? installmentsCount : 1,
     });
@@ -251,7 +306,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
             <div className="space-y-1">
               <label className="font-semibold text-slate-700 dark:text-slate-300">
-                Data do Lançamento / Vencimento
+                Data do Lançamento / Compra
               </label>
               <input
                 type="date"
@@ -261,6 +316,92 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               />
             </div>
           </div>
+
+          {/* Automatic Credit Card Invoice & Limit Box */}
+          {isCardCategory && (
+            <div className="p-3 bg-indigo-50 dark:bg-indigo-500/10 rounded-xl border border-indigo-200 dark:border-indigo-500/20 space-y-3">
+              {/* Card Selection if multiple cards exist */}
+              {creditCards.length > 0 && (
+                <div className="space-y-1">
+                  <label className="font-bold text-indigo-900 dark:text-indigo-200 text-xs flex items-center justify-between">
+                    <span>Cartão de Crédito Utilizado</span>
+                    {cardLimitInfo && (
+                      <span className="text-[11px] font-normal text-indigo-700 dark:text-indigo-300">
+                        Disp: <strong className={cardLimitInfo.availableLimit > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>{formatCurrency(cardLimitInfo.availableLimit)}</strong>
+                      </span>
+                    )}
+                  </label>
+                  <select
+                    value={cardId || (activeCard?.id || '')}
+                    onChange={(e) => setCardId(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    {creditCards.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name} ({c.bank}) - Limite: {formatCurrency(c.totalLimit)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Limit Exceeded Warning Alert Box */}
+              {isExceedingLimit && cardLimitInfo && (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 space-y-2 animate-in fade-in duration-200">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-bold text-xs text-amber-900 dark:text-amber-200">
+                        Aviso: Esta compra excede o limite disponível!
+                      </p>
+                      <p className="text-[11px] leading-relaxed">
+                        O valor de <strong>{formatCurrency(numAmount)}</strong> ultrapassa o limite disponível de <strong>{formatCurrency(cardLimitInfo.availableLimit)}</strong> do cartão <strong>{activeCard?.name}</strong> em <strong>{formatCurrency(excessAmount)}</strong>.
+                      </p>
+                      <p className="text-[10px] text-amber-700 dark:text-amber-400 font-medium italic pt-0.5">
+                        Você pode continuar o lançamento normalmente ou cancelar/ajustar o valor.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Invoice Competence & Dates */}
+              {cardInvoiceDetails && (
+                <div className="space-y-1.5 pt-1 border-t border-indigo-200/60 dark:border-indigo-500/20">
+                  <div className="flex items-center justify-between text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">
+                    <div className="flex items-center gap-1.5">
+                      <CardIcon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      <span>Fatura Atribuída</span>
+                    </div>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-800 dark:text-indigo-200 font-semibold">
+                      Fecha dia {activeCard?.closingDay || 26}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-[11px] pt-1">
+                    <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-indigo-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Competência:</span>
+                      <span className="font-bold text-slate-900 dark:text-white capitalize">
+                        {formatMonthYear(cardInvoiceDetails.invoiceMonthKey)}
+                      </span>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-indigo-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Fechamento:</span>
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {formatDateBR(cardInvoiceDetails.closingDate)}
+                      </span>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-indigo-100 dark:border-slate-800">
+                      <span className="text-slate-500 dark:text-slate-400 block text-[10px]">Vencimento:</span>
+                      <span className="font-bold text-indigo-600 dark:text-indigo-400">
+                        {formatDateBR(cardInvoiceDetails.dueDate)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Payment Status Switch */}
           <div className="space-y-1">
@@ -313,6 +454,21 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold">
                     <Repeat className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
                     <span>Lançamento Recorrente (Mensal)</span>
+                  </div>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isGoalContribution}
+                    onChange={(e) => setIsGoalContribution(e.target.checked)}
+                    className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 accent-emerald-600"
+                  />
+                  <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold">
+                    <Target className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Destinar à Meta de Economia (Reserva)</span>
                   </div>
                 </label>
               </div>

@@ -5,11 +5,14 @@ import {
   subscribeToTransactions,
   subscribeToCategories,
   subscribeToSavingsGoals,
+  subscribeToCreditCards,
   saveTransactionFirestore,
   deleteTransactionFirestore,
   saveCategoryFirestore,
   deleteCategoryFirestore,
   saveSavingsGoalFirestore,
+  saveCreditCardFirestore,
+  deleteCreditCardFirestore,
   seedInitialUserDataIfNeeded
 } from './lib/firestoreSync';
 import {
@@ -20,7 +23,8 @@ import {
   NotificationItem,
   Transaction,
   PaymentStatus,
-  SavingsGoal
+  SavingsGoal,
+  CreditCard
 } from './types';
 import {
   getStoredTransactions,
@@ -29,7 +33,9 @@ import {
   saveCategories,
   resetToSampleData,
   getStoredSavingsGoals,
-  saveSavingsGoal
+  saveSavingsGoal,
+  getStoredCreditCards,
+  saveCreditCards
 } from './utils/storage';
 
 import {
@@ -50,9 +56,12 @@ import { NotificationCenter } from './components/NotificationCenter';
 import { ConfirmModal } from './components/ConfirmModal';
 import { CategoryManager } from './components/CategoryManager';
 import { SavingsGoalModal } from './components/SavingsGoalModal';
+import { CreditCardInvoices } from './components/CreditCardInvoices';
+import { CreditCardModal } from './components/CreditCardModal';
 import { PwaInstallModal } from './components/PwaInstallModal';
 import { LoginScreen } from './components/LoginScreen';
 import { CheckCircle2, RotateCcw, Wallet, Smartphone, X } from 'lucide-react';
+import { ensureCreditCardInfo } from './utils/creditCard';
 
 
 export default function App() {
@@ -97,6 +106,7 @@ export default function App() {
   // Modals & Drawers state
   const [isTransactionModalOpen, setIsTransactionModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [isGoalContributionModal, setIsGoalContributionModal] = useState(false);
   
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
@@ -108,6 +118,11 @@ export default function App() {
   // Financial Goals state
   const [savingsGoals, setSavingsGoals] = useState<Record<string, SavingsGoal>>({});
   const [isSavingsGoalModalOpen, setIsSavingsGoalModalOpen] = useState(false);
+
+  // Credit Card state
+  const [creditCards, setCreditCards] = useState<CreditCard[]>([]);
+  const [isCreditCardModalOpen, setIsCreditCardModalOpen] = useState(false);
+  const [editingCreditCard, setEditingCreditCard] = useState<CreditCard | null>(null);
 
   // PWA Install state
   const [isPwaModalOpen, setIsPwaModalOpen] = useState(false);
@@ -121,9 +136,11 @@ export default function App() {
     const loadedTransactions = getStoredTransactions();
     const loadedCategories = getStoredCategories();
     const loadedGoals = getStoredSavingsGoals();
+    const loadedCards = getStoredCreditCards();
     setTransactions(loadedTransactions);
     setCategories(loadedCategories);
     setSavingsGoals(loadedGoals);
+    setCreditCards(loadedCards);
   }, []);
 
   // Firebase Auth listener and Firestore real-time sync
@@ -140,6 +157,7 @@ export default function App() {
     let unsubTrans: (() => void) | null = null;
     let unsubCat: (() => void) | null = null;
     let unsubGoals: (() => void) | null = null;
+    let unsubCards: (() => void) | null = null;
 
     const unsubscribeAuth = onAuthStateChanged(auth, (currentUser) => {
       clearTimeout(loadingTimeout);
@@ -154,7 +172,8 @@ export default function App() {
         const localTrans = getStoredTransactions();
         const localCats = getStoredCategories();
         const localGoals = getStoredSavingsGoals();
-        seedInitialUserDataIfNeeded(currentUser.uid, localTrans, localCats, localGoals)
+        const localCards = getStoredCreditCards();
+        seedInitialUserDataIfNeeded(currentUser.uid, localTrans, localCats, localGoals, localCards)
           .catch(err => console.warn("Background seed warning:", err));
 
         // Subscribe to user Firestore collections
@@ -177,16 +196,25 @@ export default function App() {
             setSavingsGoals(remoteGoals);
           }
         });
+
+        unsubCards = subscribeToCreditCards(currentUser.uid, (remoteCards) => {
+          if (remoteCards && remoteCards.length > 0) {
+            setCreditCards(remoteCards);
+            saveCreditCards(remoteCards);
+          }
+        });
       } else {
         // Unsubscribe remote listeners when logged out
         if (unsubTrans) unsubTrans();
         if (unsubCat) unsubCat();
         if (unsubGoals) unsubGoals();
+        if (unsubCards) unsubCards();
 
         // Restore local storage fallback data
         setTransactions(getStoredTransactions());
         setCategories(getStoredCategories());
         setSavingsGoals(getStoredSavingsGoals());
+        setCreditCards(getStoredCreditCards());
       }
     });
 
@@ -196,6 +224,7 @@ export default function App() {
       if (unsubTrans) unsubTrans();
       if (unsubCat) unsubCat();
       if (unsubGoals) unsubGoals();
+      if (unsubCards) unsubCards();
     };
   }, []);
 
@@ -279,6 +308,37 @@ export default function App() {
       title: 'Meta de Economia Mensal',
       targetAmount: 2000,
     };
+
+  const [dismissedNotifIds, setDismissedNotifIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('flowfinance_dismissed_notifs');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handleClearAllNotifications = () => {
+    const currentIds = notifications.map((n) => n.id);
+    const updated = Array.from(new Set([...dismissedNotifIds, ...currentIds]));
+    setDismissedNotifIds(updated);
+    try {
+      localStorage.setItem('flowfinance_dismissed_notifs', JSON.stringify(updated));
+    } catch (e) {
+      console.error(e);
+    }
+    showToast('Notificações limpas.');
+  };
+
+  const handleDismissNotification = (id: string) => {
+    const updated = Array.from(new Set([...dismissedNotifIds, id]));
+    setDismissedNotifIds(updated);
+    try {
+      localStorage.setItem('flowfinance_dismissed_notifs', JSON.stringify(updated));
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const [filters, setFilters] = useState<FilterOptions>({
     monthKey: currentMonthKey,
@@ -393,8 +453,10 @@ export default function App() {
           ? 'Vence HOJE!'
           : `Vence em ${daysLeft} dia(s)`;
 
+        const id = `notif_${t.id}`;
+
         return {
-          id: `notif_${t.id}`,
+          id,
           transactionId: t.id,
           title,
           description: desc,
@@ -402,11 +464,12 @@ export default function App() {
           amount: t.amount,
           type,
           daysLeft,
-          read: false,
+          read: dismissedNotifIds.includes(id),
         };
       })
+      .filter((n) => !n.read)
       .sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [transactions]);
+  }, [transactions, dismissedNotifIds]);
 
   // Handle Save (Create or Update)
   const handleSaveTransaction = async (data: Partial<Transaction> & { totalInstallmentsCount?: number }) => {
@@ -415,7 +478,8 @@ export default function App() {
 
     if (editingTransaction) {
       // Edit single transaction
-      const updatedItem = { ...editingTransaction, ...data, amount: data.amount || editingTransaction.amount } as Transaction;
+      let updatedItem = { ...editingTransaction, ...data, amount: data.amount || editingTransaction.amount } as Transaction;
+      updatedItem = ensureCreditCardInfo(updatedItem, categories);
       updatedList = updatedList.map((t) =>
         t.id === editingTransaction.id ? updatedItem : t
       );
@@ -433,7 +497,7 @@ export default function App() {
 
         const newInstallmentRecords: Transaction[] = installmentDates.map((instDate, idx) => {
           const instNum = idx + 1;
-          return {
+          const record: Transaction = {
             id: `trans_${Date.now()}_${instNum}`,
             description: `${data.description} (Parc. ${instNum}/${totalCount})`,
             amount: perInstallmentAmount,
@@ -449,6 +513,7 @@ export default function App() {
             notes: data.notes,
             createdAt: new Date().toISOString(),
           };
+          return ensureCreditCardInfo(record, categories);
         });
 
         updatedList = [...newInstallmentRecords, ...updatedList];
@@ -456,7 +521,7 @@ export default function App() {
         showToast(`${totalCount} parcelas geradas com sucesso!`);
       } else {
         // Single regular or recurring transaction
-        const newRecord: Transaction = {
+        let newRecord: Transaction = {
           id: `trans_${Date.now()}`,
           description: data.description || '',
           amount: data.amount || 0,
@@ -465,9 +530,11 @@ export default function App() {
           date: data.date || new Date().toISOString().substring(0, 10),
           status: data.status || 'paid',
           isRecurring: data.isRecurring || false,
+          isGoalContribution: Boolean(data.isGoalContribution),
           notes: data.notes,
           createdAt: new Date().toISOString(),
         };
+        newRecord = ensureCreditCardInfo(newRecord, categories);
 
         updatedList = [newRecord, ...updatedList];
         itemsToSave.push(newRecord);
@@ -485,6 +552,81 @@ export default function App() {
     }
 
     setEditingTransaction(null);
+  };
+
+  // Credit card CRUD handlers
+  const handleSaveCreditCard = async (cardData: Omit<CreditCard, 'id' | 'createdAt'> & { id?: string }) => {
+    let updatedCards = [...creditCards];
+    let savedCard: CreditCard;
+
+    if (cardData.id) {
+      updatedCards = updatedCards.map((c) => {
+        if (c.id === cardData.id) {
+          savedCard = { ...c, ...cardData };
+          return savedCard;
+        }
+        return c;
+      });
+      showToast('Cartão de crédito atualizado com sucesso!');
+    } else {
+      savedCard = {
+        ...cardData,
+        id: `card_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        createdAt: new Date().toISOString()
+      };
+      updatedCards.push(savedCard);
+      showToast('Novo cartão de crédito cadastrado!');
+    }
+
+    setCreditCards(updatedCards);
+    saveCreditCards(updatedCards);
+
+    if (user) {
+      await saveCreditCardFirestore(user.uid, savedCard!);
+    }
+  };
+
+  const handleDeleteCreditCard = async (cardId: string) => {
+    const updatedCards = creditCards.filter((c) => c.id !== cardId);
+    setCreditCards(updatedCards);
+    saveCreditCards(updatedCards);
+
+    if (user) {
+      await deleteCreditCardFirestore(user.uid, cardId);
+    }
+    showToast('Cartão de crédito removido.');
+  };
+
+  // Bulk pay all items in an invoice
+  const handlePayWholeInvoice = async (transactionIds: string[], invoiceMonthKey?: string, cardId?: string) => {
+    if (!transactionIds || transactionIds.length === 0) return;
+
+    const nowIso = new Date().toISOString();
+    const itemsToUpdate: Transaction[] = [];
+
+    const updated = transactions.map((t) => {
+      if (transactionIds.includes(t.id)) {
+        const item = {
+          ...t,
+          status: 'paid' as PaymentStatus,
+          paidAt: nowIso
+        };
+        itemsToUpdate.push(item);
+        return item;
+      }
+      return t;
+    });
+
+    setTransactions(updated);
+    saveTransactions(updated);
+
+    if (user) {
+      for (const item of itemsToUpdate) {
+        await saveTransactionFirestore(user.uid, item);
+      }
+    }
+
+    showToast('Fatura quitada! O valor foi debitado do Saldo Acumulado e o limite do cartão foi restabelecido.');
   };
 
   // Toggle Payment Status (Paid vs Pending)
@@ -665,6 +807,12 @@ export default function App() {
             onOpenSavingsGoalModal={() => setIsSavingsGoalModalOpen(true)}
             onOpenNewTransaction={() => {
               setEditingTransaction(null);
+              setIsGoalContributionModal(false);
+              setIsTransactionModalOpen(true);
+            }}
+            onOpenNewGoalContribution={() => {
+              setEditingTransaction(null);
+              setIsGoalContributionModal(true);
               setIsTransactionModalOpen(true);
             }}
             onToggleStatus={handleToggleStatus}
@@ -691,6 +839,28 @@ export default function App() {
             onOpenNewTransaction={() => {
               setEditingTransaction(null);
               setIsTransactionModalOpen(true);
+            }}
+          />
+        )}
+
+        {activeTab === 'invoices' && (
+          <CreditCardInvoices
+            transactions={transactions}
+            categories={categories}
+            creditCards={creditCards}
+            onOpenNewTransaction={() => {
+              setEditingTransaction(null);
+              setIsTransactionModalOpen(true);
+            }}
+            onEditTransaction={(t) => {
+              setEditingTransaction(t);
+              setIsTransactionModalOpen(true);
+            }}
+            onToggleStatus={handleToggleStatus}
+            onPayWholeInvoice={handlePayWholeInvoice}
+            onOpenCardModal={(card) => {
+              setEditingCreditCard(card || null);
+              setIsCreditCardModalOpen(true);
             }}
           />
         )}
@@ -744,11 +914,28 @@ export default function App() {
       {/* Modals & Dialogs */}
       <TransactionModal
         isOpen={isTransactionModalOpen}
-        onClose={() => setIsTransactionModalOpen(false)}
+        onClose={() => {
+          setIsTransactionModalOpen(false);
+          setIsGoalContributionModal(false);
+        }}
         onSave={handleSaveTransaction}
         categories={categories}
+        creditCards={creditCards}
+        allTransactions={transactions}
         editingTransaction={editingTransaction}
         onManageCategories={() => setIsCategoryManagerOpen(true)}
+        initialIsGoalContribution={isGoalContributionModal}
+      />
+
+      <CreditCardModal
+        isOpen={isCreditCardModalOpen}
+        onClose={() => {
+          setIsCreditCardModalOpen(false);
+          setEditingCreditCard(null);
+        }}
+        card={editingCreditCard}
+        onSaveCard={handleSaveCreditCard}
+        onDeleteCard={handleDeleteCreditCard}
       />
 
       <NotificationCenter
@@ -756,7 +943,8 @@ export default function App() {
         onClose={() => setIsNotificationOpen(false)}
         notifications={notifications}
         onMarkAsPaid={handleToggleStatus}
-        onMarkAllAsRead={() => setIsNotificationOpen(false)}
+        onMarkAllAsRead={handleClearAllNotifications}
+        onDismissNotification={handleDismissNotification}
       />
 
       <ConfirmModal

@@ -49,6 +49,24 @@ export function formatMonthYear(monthKey: string): string {
 }
 
 /**
+ * Format YYYY-MM into short month string (e.g., "Ago 2026")
+ */
+export function formatMonthYearShort(monthKey: string): string {
+  if (!monthKey || !monthKey.includes('-')) return monthKey;
+  const [yearStr, monthStr] = monthKey.split('-');
+  const monthIndex = parseInt(monthStr, 10) - 1;
+  const year = parseInt(yearStr, 10);
+
+  const monthsShort = [
+    'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+    'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
+  ];
+
+  if (monthIndex < 0 || monthIndex > 11) return monthKey;
+  return `${monthsShort[monthIndex]} ${year}`;
+}
+
+/**
  * Get current month key in YYYY-MM format
  */
 export function getCurrentMonthKey(): string {

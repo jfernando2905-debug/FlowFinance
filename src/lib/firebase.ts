@@ -62,8 +62,11 @@ export const handleAuthRedirectResult = async () => {
       }, { merge: true });
       return user;
     }
-  } catch (error) {
-    console.error("Error handling redirect result:", error);
+  } catch (error: any) {
+    if (error?.message?.includes('closing') || error?.code === 'auth/database-closing') {
+      return null;
+    }
+    console.warn("Notice handling redirect result:", error?.message || error);
   }
   return null;
 };

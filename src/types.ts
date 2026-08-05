@@ -2,6 +2,26 @@ export type TransactionType = 'income' | 'expense';
 
 export type PaymentStatus = 'paid' | 'pending';
 
+export interface CreditCard {
+  id: string;
+  name: string;          // e.g. "Cartão Nubank Roxo"
+  bank: string;          // e.g. "Nubank", "Itaú", "Inter", "Bradesco", "XP"
+  brand: 'mastercard' | 'visa' | 'elo' | 'amex' | 'hipercard' | 'other';
+  color: string;         // hex code or CSS color string
+  totalLimit: number;    // Total card limit e.g. 5000
+  closingDay: number;    // e.g. 26
+  dueDay?: number;       // Custom due day or 0 for 1st business day
+  paymentAccount?: string; // Account used to pay invoice (e.g. "Conta Corrente", "Carteira")
+  createdAt: string;
+}
+
+export interface CreditCardInvoiceInfo {
+  cardId?: string;
+  invoiceMonthKey: string; // YYYY-MM
+  closingDate: string;     // YYYY-MM-26
+  dueDate: string;         // YYYY-MM-DD
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -19,6 +39,12 @@ export interface Transaction {
   date: string; // YYYY-MM-DD
   status: PaymentStatus;
   isRecurring?: boolean; // Monthly fixed expense/income
+  isGoalContribution?: boolean; // Tagged as contribution to savings goal / reserve
+  
+  // Credit Card association
+  cardId?: string; // Associated Credit Card ID
+  paidAt?: string; // Date ISO when paid (if status === 'paid')
+  paymentAccount?: string; // Account used when paying
   
   // Installment metadata
   isInstallment?: boolean;
@@ -27,6 +53,9 @@ export interface Transaction {
   totalInstallments?: number; // e.g. 12
   originalTotalAmount?: number; // e.g. 1200
   
+  // Credit Card Invoice details
+  creditCardInfo?: CreditCardInvoiceInfo;
+
   notes?: string;
   createdAt: string;
 }
@@ -76,7 +105,7 @@ export interface FilterOptions {
   endDate?: string; // YYYY-MM-DD
 }
 
-export type ActiveTab = 'dashboard' | 'transactions' | 'recurring' | 'reports';
+export type ActiveTab = 'dashboard' | 'transactions' | 'invoices' | 'recurring' | 'reports';
 
 export interface SavingsGoal {
   monthKey: string;

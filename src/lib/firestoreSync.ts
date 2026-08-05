@@ -8,7 +8,7 @@ import {
   writeBatch
 } from 'firebase/firestore';
 import { db } from './firebase';
-import { Transaction, Category, SavingsGoal } from '../types';
+import { Transaction, Category, SavingsGoal, CreditCard } from '../types';
 
 /**
  * Subscribe to user transactions in real time
@@ -33,11 +33,16 @@ export function subscribeToTransactions(
           category: data.category || data.categoryId || 'cat_outros',
           status: data.status || 'paid',
           isRecurring: Boolean(data.isRecurring),
+          isGoalContribution: Boolean(data.isGoalContribution),
+          cardId: data.cardId,
+          paidAt: data.paidAt,
+          paymentAccount: data.paymentAccount,
           isInstallment: Boolean(data.isInstallment),
           installmentGroupId: data.installmentGroupId,
           currentInstallment: data.currentInstallment,
           totalInstallments: data.totalInstallments,
           originalTotalAmount: data.originalTotalAmount,
+          creditCardInfo: data.creditCardInfo,
           notes: data.notes || '',
           createdAt: data.createdAt || new Date().toISOString()
         });
@@ -192,13 +197,75 @@ export async function saveSavingsGoalFirestore(
 }
 
 /**
+ * Subscribe to user credit cards in real time
+ */
+export function subscribeToCreditCards(
+  uid: string,
+  onUpdate: (cards: CreditCard[]) => void
+) {
+  const cardsRef = collection(db, 'users', uid, 'creditCards');
+  return onSnapshot(
+    cardsRef,
+    (snapshot) => {
+      const items: CreditCard[] = [];
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data();
+        items.push({
+          id: docSnap.id,
+          name: data.name || 'Cartão de Crédito',
+          bank: data.bank || 'Banco',
+          brand: data.brand || 'mastercard',
+          color: data.color || '#6366f1',
+          totalLimit: typeof data.totalLimit === 'number' ? data.totalLimit : 5000,
+          closingDay: typeof data.closingDay === 'number' ? data.closingDay : 26,
+          dueDay: typeof data.dueDay === 'number' ? data.dueDay : 0,
+          paymentAccount: data.paymentAccount || 'Conta Corrente',
+          createdAt: data.createdAt || new Date().toISOString()
+        });
+      });
+      onUpdate(items);
+    },
+    (error) => {
+      console.error('Error listening to credit cards:', error);
+    }
+  );
+}
+
+/**
+ * Save / Update a credit card in Firestore
+ */
+export async function saveCreditCardFirestore(uid: string, card: CreditCard) {
+  try {
+    const docRef = doc(db, 'users', uid, 'creditCards', card.id);
+    await setDoc(docRef, card, { merge: true });
+  } catch (error) {
+    console.error('Error saving credit card to Firestore:', error);
+    throw error;
+  }
+}
+
+/**
+ * Delete a credit card from Firestore
+ */
+export async function deleteCreditCardFirestore(uid: string, cardId: string) {
+  try {
+    const docRef = doc(db, 'users', uid, 'creditCards', cardId);
+    await deleteDoc(docRef);
+  } catch (error) {
+    console.error('Error deleting credit card from Firestore:', error);
+    throw error;
+  }
+}
+
+/**
  * Initialize new user data in Firestore if user has no transactions yet
  */
 export async function seedInitialUserDataIfNeeded(
   uid: string,
   defaultTransactions: Transaction[],
   defaultCategories: Category[],
-  defaultSavingsGoals: Record<string, SavingsGoal>
+  defaultSavingsGoals: Record<string, SavingsGoal>,
+  defaultCreditCards: CreditCard[] = []
 ) {
   try {
     const transRef = collection(db, 'users', uid, 'transactions');
@@ -211,7 +278,7 @@ export async function seedInitialUserDataIfNeeded(
 
     // Seed non-sample transactions if any
     defaultTransactions
-      .filter((t) => !t.id || !t.id.startsWith('sample_'))
+      .filter((t) => t.id && !t.id.startsWith('sample_') && !t.id.startsWith('demo_'))
       .forEach((t) => {
         const docRef = doc(db, 'users', uid, 'transactions', t.id);
         batch.set(docRef, t);
@@ -227,6 +294,12 @@ export async function seedInitialUserDataIfNeeded(
     Object.keys(defaultSavingsGoals).forEach((key) => {
       const docRef = doc(db, 'users', uid, 'savingsGoals', key);
       batch.set(docRef, defaultSavingsGoals[key]);
+    });
+
+    // Seed credit cards
+    defaultCreditCards.forEach((card) => {
+      const docRef = doc(db, 'users', uid, 'creditCards', card.id);
+      batch.set(docRef, card);
     });
 
     await batch.commit();

@@ -15,7 +15,8 @@ import {
   Calendar,
   X,
   RotateCcw,
-  CalendarDays
+  CalendarDays,
+  CreditCard
 } from 'lucide-react';
 import { Category, FilterOptions, Transaction } from '../types';
 import { formatCurrency, formatDateBR, formatDateISO, formatMonthYear } from '../utils/formatters';
@@ -344,8 +345,17 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
                         {/* Description */}
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
                             <span>{item.description}</span>
+                            {item.creditCardInfo && (
+                              <span
+                                title={`Fechamento: ${formatDateBR(item.creditCardInfo.closingDate)} | Vencimento: ${formatDateBR(item.creditCardInfo.dueDate)}`}
+                                className="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20 font-bold text-[10px] inline-flex items-center gap-1"
+                              >
+                                <CreditCard className="w-3 h-3 text-indigo-500" />
+                                <span>Fatura {item.creditCardInfo.invoiceMonthKey.substring(5)}/{item.creditCardInfo.invoiceMonthKey.substring(0, 4)}</span>
+                              </span>
+                            )}
                             {item.isInstallment && (
                               <span
                                 title={`Original: ${formatCurrency(item.originalTotalAmount || 0)}`}

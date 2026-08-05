@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   PieChart,
   List,
@@ -16,11 +16,13 @@ import {
   LogOut,
   CloudCheck,
   User as UserIcon,
-  Sparkles
+  Sparkles,
+  CreditCard
 } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { ActiveTab } from '../types';
 import { formatMonthYear, getCurrentMonthKey } from '../utils/formatters';
+import { MonthCalendarPickerModal } from './MonthCalendarPickerModal';
 
 interface SidebarProps {
   activeTab: ActiveTab;
@@ -51,6 +53,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleDarkMode,
   onOpenPwaModal,
 }) => {
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+
   const handlePrevMonth = () => {
     const [yStr, mStr] = currentMonthKey.split('-');
     let y = parseInt(yStr, 10);
@@ -89,6 +93,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Lançamentos',
       sublabel: 'Extrato & Entradas/Saídas',
       icon: List,
+    },
+    {
+      id: 'invoices' as ActiveTab,
+      label: 'Cartão de Crédito',
+      sublabel: 'Faturas, Fechamento & Vencimento',
+      icon: CreditCard,
     },
     {
       id: 'recurring' as ActiveTab,
@@ -138,9 +148,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
 
           <button
-            onClick={handleCurrentMonth}
-            className="px-2 py-1 flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-            title="Ir para o mês atual"
+            onClick={() => setIsCalendarOpen(true)}
+            className="px-2 py-1 flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-800/50"
+            title="Abrir calendário e selecionar data"
           >
             <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
             <span>{formatMonthYear(currentMonthKey)}</span>
@@ -307,6 +317,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
       </div>
+
+      <MonthCalendarPickerModal
+        isOpen={isCalendarOpen}
+        onClose={() => setIsCalendarOpen(false)}
+        currentMonthKey={currentMonthKey}
+        onMonthChange={onMonthChange}
+      />
     </aside>
   );
 };
