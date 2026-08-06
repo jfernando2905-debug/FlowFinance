@@ -129,15 +129,14 @@ export function isCreditCardCategory(categoryId: string, categories: Category[])
   if (!categoryId) return false;
   if (categoryId === 'cat_cartao' || categoryId === 'cat_cartao_credito') return true;
 
-  const found = categories.find((c) => c.id === categoryId);
-  if (!found) return false;
+  const found = categories.find((c) => c.id === categoryId || c.name === categoryId);
+  const targetStr = (found ? found.name : categoryId).toLowerCase();
 
-  const lowerName = found.name.toLowerCase();
   return (
-    lowerName.includes('cartão') ||
-    lowerName.includes('cartao') ||
-    lowerName.includes('crédito') ||
-    lowerName.includes('credito')
+    targetStr.includes('cartão') ||
+    targetStr.includes('cartao') ||
+    targetStr.includes('crédito') ||
+    targetStr.includes('credito')
   );
 }
 
@@ -149,7 +148,12 @@ export function ensureCreditCardInfo(
   categories: Category[],
   card?: CreditCard
 ): Transaction {
-  if (transaction.type !== 'expense') return transaction;
+  if (transaction.type !== 'expense') {
+    const cleaned = { ...transaction };
+    delete cleaned.cardId;
+    delete cleaned.creditCardInfo;
+    return cleaned;
+  }
 
   const isCardCat = isCreditCardCategory(transaction.category, categories);
   const cardIdToUse = card?.id || transaction.cardId;
@@ -166,7 +170,11 @@ export function ensureCreditCardInfo(
     };
   }
 
-  return transaction;
+  // Not a credit card purchase - strip card metadata
+  const cleaned = { ...transaction };
+  delete cleaned.cardId;
+  delete cleaned.creditCardInfo;
+  return cleaned;
 }
 
 export interface CardLimitDetails {

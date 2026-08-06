@@ -58,12 +58,20 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   // Populate state when editing or opening
   useEffect(() => {
+    if (!isOpen) return;
+
     if (editingTransaction) {
       setType(editingTransaction.type);
       setDescription(editingTransaction.description);
       setAmount(editingTransaction.amount.toString());
-      setCategory(editingTransaction.category);
-      setCardId(editingTransaction.cardId || (creditCards[0]?.id || ''));
+
+      // Normalize category ID if category is stored as name or ID
+      const catObj = categories.find(
+        (c) => c.id === editingTransaction.category || c.name === editingTransaction.category
+      );
+      setCategory(catObj ? catObj.id : editingTransaction.category);
+
+      setCardId(editingTransaction.cardId || '');
       setDate(editingTransaction.date);
       setStatus(editingTransaction.status);
       setIsRecurring(editingTransaction.isRecurring || false);
@@ -74,7 +82,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     } else {
       resetForm();
     }
-  }, [editingTransaction, isOpen, initialIsGoalContribution, creditCards]);
+  }, [isOpen, editingTransaction?.id]);
 
   const resetForm = () => {
     setType('expense');
@@ -89,7 +97,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     setNotes('');
     setErrorMsg('');
     setIgnoreLimitWarning(false);
-    setCardId(creditCards[0]?.id || '');
+    setCardId('');
 
     if (categories.length > 0) {
       if (initialIsGoalContribution) {
@@ -111,6 +119,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     (c) => c.type === type || c.type === 'both'
   );
 
+  // Ensure current category is present in options if it exists in master categories
+  const currentCategoryObj = categories.find((c) => c.id === category || c.name === category);
+  if (currentCategoryObj && !filteredCategories.some((c) => c.id === currentCategoryObj.id)) {
+    filteredCategories.push(currentCategoryObj);
+  }
+
   const numAmount = parseFloat(amount) || 0;
   const installmentValue = isInstallment && installmentsCount > 0 ? numAmount / installmentsCount : numAmount;
 
@@ -118,8 +132,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const previewDates = isInstallment && date ? generateInstallmentDates(date, installmentsCount) : [];
 
   // Check if current selection is Credit Card category or cardId selected
-  const isCardCategory = type === 'expense' && (isCreditCardCategory(category, categories) || Boolean(cardId));
-  const activeCard = creditCards.find((c) => c.id === cardId) || creditCards[0];
+  const isCardCat = isCreditCardCategory(category, categories);
+  const isCardCategory = type === 'expense' && (isCardCat || Boolean(cardId));
+  const activeCard = creditCards.find((c) => c.id === cardId) || (isCardCat ? creditCards[0] : undefined);
 
   const cardInvoiceDetails = isCardCategory ? calculateCreditCardInvoiceDetails(
     date,
@@ -154,26 +169,31 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       return;
     }
 
+    // Normalize category ID
+    const catObj = categories.find((c) => c.id === category || c.name === category);
+    const finalCategory = catObj ? catObj.id : category;
+
     // Check if category selected is a reserve category
-    const selectedCat = categories.find((c) => c.id === category);
-    const catIsReserve = selectedCat && (
-      selectedCat.id === 'cat_reserva' ||
-      selectedCat.name.toLowerCase().includes('reserva') ||
-      selectedCat.name.toLowerCase().includes('meta')
+    const catIsReserve = catObj && (
+      catObj.id === 'cat_reserva' ||
+      catObj.name.toLowerCase().includes('reserva') ||
+      catObj.name.toLowerCase().includes('meta')
     );
+
+    const resolvedCardId = isCardCategory ? (cardId || activeCard?.id) : undefined;
 
     onSave({
       description: description.trim(),
       amount: numAmount,
       type,
-      category,
-      cardId: isCardCategory ? (cardId || activeCard?.id) : undefined,
+      category: finalCategory,
+      cardId: resolvedCardId,
       date,
       status,
       isRecurring,
       isGoalContribution: isGoalContribution || Boolean(catIsReserve),
       isInstallment,
-      creditCardInfo: cardInvoiceDetails || undefined,
+      creditCardInfo: isCardCategory ? (cardInvoiceDetails || undefined) : undefined,
       notes: notes.trim(),
       totalInstallmentsCount: isInstallment ? installmentsCount : 1,
     });
@@ -210,9 +230,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setType('expense');
-                const cat = categories.find((c) => c.type === 'expense' || c.type === 'both');
-                if (cat) setCategory(cat.id);
+                if (type !== 'expense') {
+                  setType('expense');
+                  const catObj = categories.find((c) => c.id === category || c.name === category);
+                  if (!catObj || (catObj.type !== 'expense' && catObj.type !== 'both')) {
+                    const defaultCat = categories.find((c) => c.type === 'expense' || c.type === 'both');
+                    if (defaultCat) setCategory(defaultCat.id);
+                  }
+                }
               }}
               className={`py-2 rounded-lg font-semibold transition-all ${
                 type === 'expense'
@@ -225,9 +250,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             <button
               type="button"
               onClick={() => {
-                setType('income');
-                const cat = categories.find((c) => c.type === 'income' || c.type === 'both');
-                if (cat) setCategory(cat.id);
+                if (type !== 'income') {
+                  setType('income');
+                  const catObj = categories.find((c) => c.id === category || c.name === category);
+                  if (!catObj || (catObj.type !== 'income' && catObj.type !== 'both')) {
+                    const defaultCat = categories.find((c) => c.type === 'income' || c.type === 'both');
+                    if (defaultCat) setCategory(defaultCat.id);
+                  }
+                }
               }}
               className={`py-2 rounded-lg font-semibold transition-all ${
                 type === 'income'
@@ -274,7 +304,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </div>
           </div>
 
-          {/* Category & Date */}
+          {/* Category, Date & Payment Method */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <div className="flex items-center justify-between">
@@ -317,34 +347,37 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </div>
           </div>
 
+          {/* Optional Credit Card Link for Expenses */}
+          {type === 'expense' && creditCards.length > 0 && (
+            <div className="space-y-1">
+              <label className="font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                <span>Forma de Pagamento / Cartão</span>
+                {cardLimitInfo && isCardCategory && (
+                  <span className="text-[11px] font-normal text-indigo-600 dark:text-indigo-400">
+                    Limite Disp: <strong className={cardLimitInfo.availableLimit > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>{formatCurrency(cardLimitInfo.availableLimit)}</strong>
+                  </span>
+                )}
+              </label>
+              <select
+                value={cardId}
+                onChange={(e) => setCardId(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+              >
+                {!isCardCat && (
+                  <option value="">Conta Corrente / Pix / Dinheiro (Sem Cartão)</option>
+                )}
+                {creditCards.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    Cartão: {c.name} ({c.bank}) - Limite: {formatCurrency(c.totalLimit)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Automatic Credit Card Invoice & Limit Box */}
           {isCardCategory && (
             <div className="p-3 bg-indigo-50 dark:bg-indigo-500/10 rounded-xl border border-indigo-200 dark:border-indigo-500/20 space-y-3">
-              {/* Card Selection if multiple cards exist */}
-              {creditCards.length > 0 && (
-                <div className="space-y-1">
-                  <label className="font-bold text-indigo-900 dark:text-indigo-200 text-xs flex items-center justify-between">
-                    <span>Cartão de Crédito Utilizado</span>
-                    {cardLimitInfo && (
-                      <span className="text-[11px] font-normal text-indigo-700 dark:text-indigo-300">
-                        Disp: <strong className={cardLimitInfo.availableLimit > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>{formatCurrency(cardLimitInfo.availableLimit)}</strong>
-                      </span>
-                    )}
-                  </label>
-                  <select
-                    value={cardId || (activeCard?.id || '')}
-                    onChange={(e) => setCardId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-slate-800 text-slate-900 dark:text-white font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    {creditCards.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.bank}) - Limite: {formatCurrency(c.totalLimit)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
               {/* Limit Exceeded Warning Alert Box */}
               {isExceedingLimit && cardLimitInfo && (
                 <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 space-y-2 animate-in fade-in duration-200">

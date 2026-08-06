@@ -61,7 +61,7 @@ import { CreditCardModal } from './components/CreditCardModal';
 import { PwaInstallModal } from './components/PwaInstallModal';
 import { LoginScreen } from './components/LoginScreen';
 import { CheckCircle2, RotateCcw, Wallet, Smartphone, X } from 'lucide-react';
-import { ensureCreditCardInfo } from './utils/creditCard';
+import { ensureCreditCardInfo, isCreditCardCategory } from './utils/creditCard';
 
 
 export default function App() {
@@ -478,8 +478,20 @@ export default function App() {
 
     if (editingTransaction) {
       // Edit single transaction
-      let updatedItem = { ...editingTransaction, ...data, amount: data.amount || editingTransaction.amount } as Transaction;
-      updatedItem = ensureCreditCardInfo(updatedItem, categories);
+      let updatedItem = {
+        ...editingTransaction,
+        ...data,
+        cardId: data.cardId,
+        amount: data.amount !== undefined ? data.amount : editingTransaction.amount
+      } as Transaction;
+
+      if (!data.cardId && !isCreditCardCategory(updatedItem.category, categories)) {
+        delete updatedItem.cardId;
+        delete updatedItem.creditCardInfo;
+      } else {
+        updatedItem = ensureCreditCardInfo(updatedItem, categories);
+      }
+
       updatedList = updatedList.map((t) =>
         t.id === editingTransaction.id ? updatedItem : t
       );

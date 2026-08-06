@@ -11,6 +11,23 @@ import { db } from './firebase';
 import { Transaction, Category, SavingsGoal, CreditCard } from '../types';
 
 /**
+ * Helper to strip undefined values recursively before passing objects to Firestore setDoc/writeBatch
+ */
+function cleanForFirestore<T extends Record<string, any>>(obj: T): Record<string, any> {
+  const result: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      if (value !== null && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)) {
+        result[key] = cleanForFirestore(value);
+      } else {
+        result[key] = value;
+      }
+    }
+  }
+  return result;
+}
+
+/**
  * Subscribe to user transactions in real time
  */
 export function subscribeToTransactions(
@@ -121,10 +138,11 @@ export function subscribeToSavingsGoals(
 export async function saveTransactionFirestore(uid: string, transaction: Transaction) {
   try {
     const docRef = doc(db, 'users', uid, 'transactions', transaction.id);
-    await setDoc(docRef, {
+    const cleaned = cleanForFirestore({
       ...transaction,
       updatedAt: new Date().toISOString()
-    }, { merge: true });
+    });
+    await setDoc(docRef, cleaned, { merge: true });
   } catch (error) {
     console.error('Error saving transaction to Firestore:', error);
     throw error;
@@ -150,7 +168,7 @@ export async function deleteTransactionFirestore(uid: string, transactionId: str
 export async function saveCategoryFirestore(uid: string, category: Category) {
   try {
     const docRef = doc(db, 'users', uid, 'categories', category.id);
-    await setDoc(docRef, category, { merge: true });
+    await setDoc(docRef, cleanForFirestore(category), { merge: true });
   } catch (error) {
     console.error('Error saving category to Firestore:', error);
     throw error;
@@ -182,12 +200,12 @@ export async function saveSavingsGoalFirestore(
     const docRef = doc(db, 'users', uid, 'savingsGoals', monthKey);
     await setDoc(
       docRef,
-      {
+      cleanForFirestore({
         monthKey,
         title: goal.title,
         targetAmount: goal.targetAmount,
         updatedAt: new Date().toISOString()
-      },
+      }),
       { merge: true }
     );
   } catch (error) {
@@ -237,7 +255,7 @@ export function subscribeToCreditCards(
 export async function saveCreditCardFirestore(uid: string, card: CreditCard) {
   try {
     const docRef = doc(db, 'users', uid, 'creditCards', card.id);
-    await setDoc(docRef, card, { merge: true });
+    await setDoc(docRef, cleanForFirestore(card), { merge: true });
   } catch (error) {
     console.error('Error saving credit card to Firestore:', error);
     throw error;
@@ -281,25 +299,25 @@ export async function seedInitialUserDataIfNeeded(
       .filter((t) => t.id && !t.id.startsWith('sample_') && !t.id.startsWith('demo_'))
       .forEach((t) => {
         const docRef = doc(db, 'users', uid, 'transactions', t.id);
-        batch.set(docRef, t);
+        batch.set(docRef, cleanForFirestore(t));
       });
 
     // Seed custom/system categories
     defaultCategories.forEach((c) => {
       const docRef = doc(db, 'users', uid, 'categories', c.id);
-      batch.set(docRef, c);
+      batch.set(docRef, cleanForFirestore(c));
     });
 
     // Seed savings goals
     Object.keys(defaultSavingsGoals).forEach((key) => {
       const docRef = doc(db, 'users', uid, 'savingsGoals', key);
-      batch.set(docRef, defaultSavingsGoals[key]);
+      batch.set(docRef, cleanForFirestore(defaultSavingsGoals[key]));
     });
 
     // Seed credit cards
     defaultCreditCards.forEach((card) => {
       const docRef = doc(db, 'users', uid, 'creditCards', card.id);
-      batch.set(docRef, card);
+      batch.set(docRef, cleanForFirestore(card));
     });
 
     await batch.commit();
