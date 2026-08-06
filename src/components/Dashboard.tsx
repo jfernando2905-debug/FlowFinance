@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   PieChart as RechartsPieChart,
   Pie,
@@ -27,7 +27,13 @@ import {
   Target,
   Trophy,
   Sparkles,
-  Edit3
+  Edit3,
+  CreditCard,
+  Tag,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  Filter
 } from 'lucide-react';
 import { Category, MonthSummary, Transaction, SavingsGoal } from '../types';
 import {
@@ -36,6 +42,7 @@ import {
   formatMonthYear,
   getRecentMonthKeys
 } from '../utils/formatters';
+import { isCreditCardCategory } from '../utils/creditCard';
 
 interface DashboardProps {
   summary: MonthSummary;
@@ -65,6 +72,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onViewAllTransactions,
 }) => {
 
+  const [chartViewMode, setChartViewMode] = useState<'categories' | 'subcategories'>('categories');
+  const [showCardBreakdown, setShowCardBreakdown] = useState<boolean>(true);
+
   const categoryMap = new Map<string, Category>();
   categories.forEach((cat) => categoryMap.set(cat.id, cat));
 
@@ -84,6 +94,72 @@ export const Dashboard: React.FC<DashboardProps> = ({
       color: cat ? cat.color : '#94a3b8',
     };
   }).sort((a, b) => b.value - a.value);
+
+  // Credit Card specific subcategory/destination breakdown
+  const cardTransactions = expenseTransactions.filter(
+    (t) => isCreditCardCategory(t.category, categories) || Boolean(t.cardId)
+  );
+
+  const cardSubcategoryTotals: Record<string, { amount: number; count: number }> = {};
+  let totalCardExpenses = 0;
+
+  cardTransactions.forEach((t) => {
+    const catObj = categoryMap.get(t.category);
+    let label = t.subCategory?.trim();
+    if (!label) {
+      if (catObj && !isCreditCardCategory(catObj.id, categories)) {
+        label = catObj.name;
+      } else {
+        label = t.description?.trim() || 'Cartão (Geral)';
+      }
+    }
+
+    if (!cardSubcategoryTotals[label]) {
+      cardSubcategoryTotals[label] = { amount: 0, count: 0 };
+    }
+    cardSubcategoryTotals[label].amount += t.amount;
+    cardSubcategoryTotals[label].count += 1;
+    totalCardExpenses += t.amount;
+  });
+
+  const cardSubcategoryList = Object.keys(cardSubcategoryTotals)
+    .map((label) => ({
+      name: label,
+      value: cardSubcategoryTotals[label].amount,
+      count: cardSubcategoryTotals[label].count,
+      pctOfCard: totalCardExpenses > 0 ? (cardSubcategoryTotals[label].amount / totalCardExpenses) * 100 : 0,
+    }))
+    .sort((a, b) => b.value - a.value);
+
+  // Detailed subcategory chart data across all expenses
+  const detailedTotals: Record<string, number> = {};
+  expenseTransactions.forEach((t) => {
+    const isCard = isCreditCardCategory(t.category, categories) || Boolean(t.cardId);
+    const catObj = categoryMap.get(t.category);
+
+    let key = '';
+    if (t.subCategory?.trim()) {
+      key = t.subCategory.trim();
+    } else if (isCard) {
+      key = (catObj && !isCreditCardCategory(catObj.id, categories)) ? catObj.name : (t.description?.trim() || 'Cartão');
+    } else {
+      key = catObj ? catObj.name : 'Outros';
+    }
+
+    detailedTotals[key] = (detailedTotals[key] || 0) + t.amount;
+  });
+
+  const SUB_COLORS = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#06b6d4', '#ef4444', '#a855f7', '#64748b'];
+
+  const detailedChartData = Object.keys(detailedTotals).map((key, idx) => ({
+    name: key,
+    value: detailedTotals[key],
+    color: SUB_COLORS[idx % SUB_COLORS.length],
+  })).sort((a, b) => b.value - a.value);
+
+  const activeChartData = chartViewMode === 'subcategories' && detailedChartData.length > 0
+    ? detailedChartData
+    : categoryChartData;
 
   // Fallback colors if category color is missing
   const CHART_COLORS = ['#3b82f6', '#f59e0b', '#8b5cf6', '#ec4899', '#ef4444', '#06b6d4', '#10b981', '#64748b'];
@@ -436,84 +512,169 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {/* Right Column (5 cols): Donut Chart - Categoria */}
+        {/* Right Column (5 cols): Donut Chart - Categoria & Subcategorias */}
         <div className="lg:col-span-5 p-6 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800 shadow-sm relative overflow-hidden space-y-4 flex flex-col justify-between">
           <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-rose-500" />
-          <div>
-            <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-              Despesas por Categoria
-            </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Distribuição do consumo do mês
-            </p>
+          
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/80 pb-3">
+            <div>
+              <h3 className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span>Despesas por Categoria</span>
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {chartViewMode === 'subcategories' ? 'Detalhamento das subcategorias e destinos' : 'Distribuição das categorias do mês'}
+              </p>
+            </div>
+
+            {/* View Mode Toggle Switch */}
+            {expenseTransactions.length > 0 && (
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] self-start sm:self-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setChartViewMode('categories')}
+                  className={`px-2.5 py-1 rounded-lg font-semibold transition-all flex items-center gap-1 ${
+                    chartViewMode === 'categories'
+                      ? 'bg-white dark:bg-[#1e1e22] text-indigo-600 dark:text-indigo-400 shadow-sm font-bold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <span>Geral</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChartViewMode('subcategories')}
+                  className={`px-2.5 py-1 rounded-lg font-semibold transition-all flex items-center gap-1 ${
+                    chartViewMode === 'subcategories'
+                      ? 'bg-indigo-600 text-white shadow-sm font-bold'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <CreditCard className="w-3 h-3 shrink-0" />
+                  <span>Cartão & Destinos</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          {categoryChartData.length === 0 ? (
+          {activeChartData.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
               Nenhuma despesa registrada neste mês.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 items-center gap-4">
-              <div className="h-48 w-full flex items-center justify-center">
-                <ResponsiveContainer width="100%" height="100%">
-                  <RechartsPieChart>
-                    <Pie
-                      data={categoryChartData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={50}
-                      outerRadius={75}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {categoryChartData.map((entry, index) => (
-                        <Cell
-                          key={`cell-${index}`}
-                          fill={entry.color || CHART_COLORS[index % CHART_COLORS.length]}
-                        />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(val: any) => [formatCurrency(Number(val)), 'Valor']}
-                      contentStyle={{
-                        backgroundColor: '#1e293b',
-                        borderColor: '#334155',
-                        borderRadius: '12px',
-                        color: '#fff',
-                        fontSize: '12px',
-                      }}
-                    />
-                  </RechartsPieChart>
-                </ResponsiveContainer>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 items-center gap-4">
+                <div className="h-44 w-full flex items-center justify-center">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <RechartsPieChart>
+                      <Pie
+                        data={activeChartData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={48}
+                        outerRadius={72}
+                        paddingAngle={3}
+                        dataKey="value"
+                      >
+                        {activeChartData.map((entry, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={entry.color || CHART_COLORS[index % CHART_COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(val: any) => [formatCurrency(Number(val)), 'Valor']}
+                        contentStyle={{
+                          backgroundColor: '#1e293b',
+                          borderColor: '#334155',
+                          borderRadius: '12px',
+                          color: '#fff',
+                          fontSize: '12px',
+                        }}
+                      />
+                    </RechartsPieChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Category/Subcategory Breakdown List */}
+                <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
+                  {activeChartData.slice(0, 6).map((item, idx) => {
+                    const pct = summary.totalExpenses > 0 ? (item.value / summary.totalExpenses) * 100 : 0;
+                    return (
+                      <div key={idx} className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2 truncate pr-2">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: item.color || CHART_COLORS[idx % CHART_COLORS.length] }}
+                          />
+                          <span className="truncate text-slate-700 dark:text-slate-300 font-medium">
+                            {item.name}
+                          </span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-bold text-slate-900 dark:text-white">
+                            {formatCurrency(item.value)}
+                          </span>
+                          <span className="text-[10px] text-slate-500 ml-1.5">
+                            ({pct.toFixed(0)}%)
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Category Breakdown List */}
-              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                {categoryChartData.slice(0, 5).map((item, idx) => {
-                  const pct = summary.totalExpenses > 0 ? (item.value / summary.totalExpenses) * 100 : 0;
-                  return (
-                    <div key={idx} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2 truncate pr-2">
-                        <span
-                          className="w-2.5 h-2.5 rounded-full shrink-0"
-                          style={{ backgroundColor: item.color || CHART_COLORS[idx % CHART_COLORS.length] }}
-                        />
-                        <span className="truncate text-slate-700 dark:text-slate-300 font-medium">
-                          {item.name}
-                        </span>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="font-bold text-slate-900 dark:text-white">
-                          {formatCurrency(item.value)}
-                        </span>
-                        <span className="text-[10px] text-slate-500 ml-1.5">
-                          ({pct.toFixed(0)}%)
-                        </span>
-                      </div>
+              {/* Credit Card Specific Subcategory Breakdown Box */}
+              {cardSubcategoryList.length > 0 && (
+                <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setShowCardBreakdown(!showCardBreakdown)}
+                      className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 hover:text-indigo-600 transition-colors"
+                    >
+                      <CreditCard className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+                      <span>Destino dos Gastos no Cartão ({formatCurrency(totalCardExpenses)})</span>
+                      {showCardBreakdown ? <ChevronUp className="w-3.5 h-3.5 text-slate-400" /> : <ChevronDown className="w-3.5 h-3.5 text-slate-400" />}
+                    </button>
+                    {chartViewMode !== 'subcategories' && (
+                      <button
+                        type="button"
+                        onClick={() => setChartViewMode('subcategories')}
+                        className="text-[10px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                      >
+                        Ver no gráfico
+                      </button>
+                    )}
+                  </div>
+
+                  {showCardBreakdown && (
+                    <div className="space-y-2 bg-slate-50 dark:bg-slate-900/50 p-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 text-xs">
+                      {cardSubcategoryList.map((item, idx) => (
+                        <div key={idx} className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span className="font-medium text-slate-700 dark:text-slate-300 truncate pr-2">
+                              {item.name}
+                              <span className="text-[10px] text-slate-400 font-normal ml-1">({item.count}x)</span>
+                            </span>
+                            <span className="font-bold text-slate-900 dark:text-white shrink-0">
+                              {formatCurrency(item.value)}
+                              <span className="text-[10px] text-slate-500 font-normal ml-1">({item.pctOfCard.toFixed(0)}%)</span>
+                            </span>
+                          </div>
+                          <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                            <div
+                              className="bg-indigo-500 h-1.5 rounded-full transition-all duration-300"
+                              style={{ width: `${Math.min(100, item.pctOfCard)}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

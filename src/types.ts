@@ -36,6 +36,7 @@ export interface Transaction {
   amount: number; // In currency units (e.g., 150.50)
   type: TransactionType;
   category: string; // Category ID or Name
+  subCategory?: string; // Subcategory or specific destination (e.g. "Anúncios / Google Ads", "iFood", "Supermercado")
   date: string; // YYYY-MM-DD
   status: PaymentStatus;
   isRecurring?: boolean; // Monthly fixed expense/income

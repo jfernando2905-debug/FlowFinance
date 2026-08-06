@@ -347,6 +347,11 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
                             <span>{item.description}</span>
+                            {item.subCategory && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-semibold text-[10px]">
+                                {item.subCategory}
+                              </span>
+                            )}
                             {item.creditCardInfo && (
                               <span
                                 title={`Fechamento: ${formatDateBR(item.creditCardInfo.closingDate)} | Vencimento: ${formatDateBR(item.creditCardInfo.dueDate)}`}
