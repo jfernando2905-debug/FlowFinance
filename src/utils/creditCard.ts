@@ -146,7 +146,7 @@ export function isCreditCardCategory(categoryId: string, categories: Category[])
 export function ensureCreditCardInfo(
   transaction: Transaction,
   categories: Category[],
-  card?: CreditCard
+  creditCardsOrCard?: CreditCard[] | CreditCard
 ): Transaction {
   if (transaction.type !== 'expense') {
     const cleaned = { ...transaction };
@@ -156,16 +156,25 @@ export function ensureCreditCardInfo(
   }
 
   const isCardCat = isCreditCardCategory(transaction.category, categories);
-  const cardIdToUse = card?.id || transaction.cardId;
+  const cardIdToUse = transaction.cardId;
+
+  let activeCard: CreditCard | undefined;
+  if (creditCardsOrCard) {
+    if (Array.isArray(creditCardsOrCard)) {
+      activeCard = creditCardsOrCard.find((c) => c.id === cardIdToUse) || creditCardsOrCard[0];
+    } else {
+      activeCard = creditCardsOrCard;
+    }
+  }
 
   if (isCardCat || cardIdToUse) {
-    const closingDay = card?.closingDay || 26;
-    const dueDay = card?.dueDay || 0;
-    const details = calculateCreditCardInvoiceDetails(transaction.date, closingDay, dueDay, cardIdToUse);
+    const closingDay = activeCard?.closingDay || 26;
+    const dueDay = activeCard?.dueDay || 0;
+    const details = calculateCreditCardInvoiceDetails(transaction.date, closingDay, dueDay, cardIdToUse || activeCard?.id);
 
     return {
       ...transaction,
-      cardId: cardIdToUse || transaction.cardId,
+      cardId: cardIdToUse || activeCard?.id || transaction.cardId,
       creditCardInfo: details,
     };
   }

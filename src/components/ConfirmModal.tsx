@@ -17,7 +17,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
 }) => {
   if (!isOpen || !transaction) return null;
 
-  const isInstallmentGroup = transaction.isInstallment && transaction.installmentGroupId;
+  const isInstallmentGroup = Boolean(transaction.isInstallment) || Boolean(transaction.installmentGroupId) || (Boolean(transaction.totalInstallments) && (transaction.totalInstallments || 0) > 1);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm transition-all">
@@ -40,9 +40,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         {/* Installment options if applicable */}
         {isInstallmentGroup ? (
           <div className="p-3 bg-indigo-500/10 rounded-xl border border-indigo-500/20 text-xs text-indigo-300 space-y-2">
-            <span className="font-bold block">Este item faz parte de um parcelamento em {transaction.totalInstallments}x.</span>
+            <span className="font-bold block">
+              {transaction.totalInstallments ? `Este item faz parte de um parcelamento em ${transaction.totalInstallments}x.` : 'Este item faz parte de um parcelamento.'}
+            </span>
             <p className="text-[11px] text-indigo-200">
-              Escolha se deseja excluir somente esta parcela ou todas as parcelas vinculadas a este grupo.
+              Escolha se deseja excluir somente esta parcela ou todas as parcelas desta compra.
             </p>
           </div>
         ) : null}

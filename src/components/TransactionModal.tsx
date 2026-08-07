@@ -63,8 +63,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
     if (editingTransaction) {
       setType(editingTransaction.type);
-      setDescription(editingTransaction.description);
-      setAmount(editingTransaction.amount.toString());
+
+      const isInst = Boolean(editingTransaction.isInstallment) || Boolean(editingTransaction.totalInstallments && editingTransaction.totalInstallments > 1);
+      const cleanDesc = isInst
+        ? editingTransaction.description.replace(/\s*\(Parc\.\s*\d+[\/\sde]+\d+\)/i, '').trim()
+        : editingTransaction.description;
+      setDescription(cleanDesc);
+
+      if (isInst) {
+        const totalAmt = editingTransaction.originalTotalAmount || (editingTransaction.amount * (editingTransaction.totalInstallments || 1));
+        setAmount(totalAmt.toString());
+      } else {
+        setAmount(editingTransaction.amount.toString());
+      }
 
       // Normalize category ID if category is stored as name or ID
       const catObj = categories.find(
@@ -78,7 +89,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setStatus(editingTransaction.status);
       setIsRecurring(editingTransaction.isRecurring || false);
       setIsGoalContribution(editingTransaction.isGoalContribution || false);
-      setIsInstallment(editingTransaction.isInstallment || false);
+      setIsInstallment(isInst);
       setInstallmentsCount(editingTransaction.totalInstallments || 2);
       setNotes(editingTransaction.notes || '');
     } else {

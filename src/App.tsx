@@ -477,26 +477,99 @@ export default function App() {
     let itemsToSave: Transaction[] = [];
 
     if (editingTransaction) {
-      // Edit single transaction
-      let updatedItem = {
-        ...editingTransaction,
-        ...data,
-        cardId: data.cardId,
-        amount: data.amount !== undefined ? data.amount : editingTransaction.amount
-      } as Transaction;
+      const isSeries = Boolean(editingTransaction.isInstallment) || Boolean(editingTransaction.installmentGroupId) || Boolean(data.isInstallment);
 
-      if (!data.cardId && !isCreditCardCategory(updatedItem.category, categories)) {
-        delete updatedItem.cardId;
-        delete updatedItem.creditCardInfo;
-      } else {
-        updatedItem = ensureCreditCardInfo(updatedItem, categories);
+      let sisterItems: Transaction[] = [];
+      if (editingTransaction.installmentGroupId) {
+        sisterItems = transactions.filter((t) => t.installmentGroupId === editingTransaction.installmentGroupId);
+      } else if (editingTransaction.isInstallment) {
+        const targetBaseDesc = editingTransaction.description.replace(/\s*\(Parc\.\s*\d+[\/\sde]+\d+\)/i, '').trim();
+        sisterItems = transactions.filter((t) => {
+          if (!t.isInstallment) return false;
+          const tBaseDesc = t.description.replace(/\s*\(Parc\.\s*\d+[\/\sde]+\d+\)/i, '').trim();
+          return tBaseDesc === targetBaseDesc && t.totalInstallments === editingTransaction.totalInstallments;
+        });
       }
 
-      updatedList = updatedList.map((t) =>
-        t.id === editingTransaction.id ? updatedItem : t
-      );
-      itemsToSave.push(updatedItem);
-      showToast('Lançamento atualizado com sucesso!');
+      if (sisterItems.length > 0 && isSeries) {
+        // Multi-installment update: propagate changes across all sister installments!
+        const groupId = editingTransaction.installmentGroupId || sisterItems[0].installmentGroupId || `grp_${Date.now()}`;
+
+        const baseDesc = (data.description || editingTransaction.description)
+          .replace(/\s*\(Parc\.\s*\d+[\/\sde]+\d+\)/i, '')
+          .trim();
+
+        const totalCount = data.totalInstallmentsCount || editingTransaction.totalInstallments || sisterItems.length;
+
+        const totalAmount = data.amount !== undefined ? data.amount : (editingTransaction.originalTotalAmount || (editingTransaction.amount * totalCount));
+        const perInstallmentAmount = totalAmount / totalCount;
+
+        const purchaseDate = data.date || editingTransaction.date;
+        const installmentDates = generateInstallmentDates(purchaseDate, totalCount);
+
+        const sortedSisters = [...sisterItems].sort((a, b) => (a.currentInstallment || 1) - (b.currentInstallment || 1));
+
+        const newSisterRecords: Transaction[] = [];
+
+        for (let idx = 0; idx < totalCount; idx++) {
+          const instNum = idx + 1;
+          const existingSister = sortedSisters[idx];
+
+          let record: Transaction = {
+            id: existingSister ? existingSister.id : `trans_${Date.now()}_${instNum}`,
+            description: `${baseDesc} (Parc. ${instNum}/${totalCount})`,
+            amount: perInstallmentAmount,
+            type: data.type || editingTransaction.type,
+            category: data.category || editingTransaction.category,
+            subCategory: data.subCategory !== undefined ? data.subCategory : editingTransaction.subCategory,
+            cardId: data.cardId !== undefined ? data.cardId : editingTransaction.cardId,
+            date: installmentDates[idx] || purchaseDate,
+            status: existingSister ? existingSister.status : (idx === 0 ? (data.status || 'paid') : 'pending'),
+            isInstallment: true,
+            installmentGroupId: groupId,
+            currentInstallment: instNum,
+            totalInstallments: totalCount,
+            originalTotalAmount: totalAmount,
+            notes: data.notes !== undefined ? data.notes : editingTransaction.notes,
+            createdAt: existingSister?.createdAt || new Date().toISOString(),
+          };
+
+          if (existingSister && existingSister.id === editingTransaction.id && data.status) {
+            record.status = data.status;
+          }
+
+          record = ensureCreditCardInfo(record, categories, creditCards);
+          newSisterRecords.push(record);
+        }
+
+        const sisterIds = new Set(sisterItems.map((s) => s.id));
+        updatedList = updatedList.filter((t) => !sisterIds.has(t.id));
+        updatedList = [...newSisterRecords, ...updatedList];
+
+        itemsToSave = newSisterRecords;
+        showToast(`Todas as ${totalCount} parcelas da compra foram atualizadas!`);
+      } else {
+        // Single transaction update
+        let updatedItem = {
+          ...editingTransaction,
+          ...data,
+          cardId: data.cardId,
+          amount: data.amount !== undefined ? data.amount : editingTransaction.amount
+        } as Transaction;
+
+        if (!data.cardId && !isCreditCardCategory(updatedItem.category, categories)) {
+          delete updatedItem.cardId;
+          delete updatedItem.creditCardInfo;
+        } else {
+          updatedItem = ensureCreditCardInfo(updatedItem, categories, creditCards);
+        }
+
+        updatedList = updatedList.map((t) =>
+          t.id === editingTransaction.id ? updatedItem : t
+        );
+        itemsToSave.push(updatedItem);
+        showToast('Lançamento atualizado com sucesso!');
+      }
     } else {
       // Create new transaction
       if (data.isInstallment && data.totalInstallmentsCount && data.totalInstallmentsCount > 1) {
@@ -515,6 +588,8 @@ export default function App() {
             amount: perInstallmentAmount,
             type: data.type || 'expense',
             category: data.category || 'cat_outros',
+            subCategory: data.subCategory,
+            cardId: data.cardId,
             date: instDate,
             status: idx === 0 ? (data.status || 'paid') : 'pending',
             isInstallment: true,
@@ -525,7 +600,7 @@ export default function App() {
             notes: data.notes,
             createdAt: new Date().toISOString(),
           };
-          return ensureCreditCardInfo(record, categories);
+          return ensureCreditCardInfo(record, categories, creditCards);
         });
 
         updatedList = [...newInstallmentRecords, ...updatedList];
@@ -539,6 +614,8 @@ export default function App() {
           amount: data.amount || 0,
           type: data.type || 'expense',
           category: data.category || 'cat_outros',
+          subCategory: data.subCategory,
+          cardId: data.cardId,
           date: data.date || new Date().toISOString().substring(0, 10),
           status: data.status || 'paid',
           isRecurring: data.isRecurring || false,
@@ -546,7 +623,7 @@ export default function App() {
           notes: data.notes,
           createdAt: new Date().toISOString(),
         };
-        newRecord = ensureCreditCardInfo(newRecord, categories);
+        newRecord = ensureCreditCardInfo(newRecord, categories, creditCards);
 
         updatedList = [newRecord, ...updatedList];
         itemsToSave.push(newRecord);
@@ -867,6 +944,10 @@ export default function App() {
             onEditTransaction={(t) => {
               setEditingTransaction(t);
               setIsTransactionModalOpen(true);
+            }}
+            onDeleteTransaction={(t) => {
+              setDeletingTransaction(t);
+              setIsConfirmModalOpen(true);
             }}
             onToggleStatus={handleToggleStatus}
             onPayWholeInvoice={handlePayWholeInvoice}

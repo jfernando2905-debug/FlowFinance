@@ -18,7 +18,8 @@ import {
   CreditCard,
   ShieldCheck,
   TrendingDown,
-  Layers
+  Layers,
+  Trash2
 } from 'lucide-react';
 import { Transaction, Category, CreditCard as CreditCardType } from '../types';
 import {
@@ -39,6 +40,7 @@ interface CreditCardInvoicesProps {
   creditCards: CreditCardType[];
   onOpenNewTransaction: () => void;
   onEditTransaction: (transaction: Transaction) => void;
+  onDeleteTransaction: (transaction: Transaction) => void;
   onToggleStatus: (id: string) => void;
   onPayWholeInvoice?: (transactionIds: string[], invoiceMonthKey: string, cardId?: string) => void;
   onOpenCardModal: (card?: CreditCardType) => void;
@@ -50,6 +52,7 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
   creditCards = [],
   onOpenNewTransaction,
   onEditTransaction,
+  onDeleteTransaction,
   onToggleStatus,
   onPayWholeInvoice,
   onOpenCardModal,
@@ -327,12 +330,26 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
                         {formatCurrency(item.amount)}
                       </span>
 
-                      <button
-                        onClick={() => onEditTransaction(item)}
-                        className="px-2 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                      >
-                        Editar
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => onEditTransaction(item)}
+                          className="px-2 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Editar</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => onDeleteTransaction(item)}
+                          className="px-2 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors flex items-center gap-1"
+                          title="Excluir lançamento"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Excluir</span>
+                        </button>
+                      </div>
                     </div>
                   </div>
                 );
