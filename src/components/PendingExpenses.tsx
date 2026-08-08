@@ -312,7 +312,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
 
       {/* Filter Tabs & Search Bar Row */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-[#121214] p-3 rounded-2xl border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-1.5 overflow-x-auto p-0.5">
+        <div className="flex flex-wrap items-center gap-1.5 p-0.5 max-w-full overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           <button
             onClick={() => setActiveFilterTab('all')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 ${
@@ -336,7 +336,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
             }`}
           >
             <Zap className="w-3.5 h-3.5" />
-            <span>Contas Fixas & Consumo (Água/Luz/Net)</span>
+            <span>Contas Fixas & Consumo</span>
             <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-200 dark:bg-slate-700">
               {otherBillsPendingItems.length}
             </span>

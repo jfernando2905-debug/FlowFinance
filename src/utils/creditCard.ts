@@ -141,7 +141,21 @@ export function isCreditCardCategory(categoryId: string, categories: Category[])
 }
 
 /**
+ * Checks if a credit card transaction's calculated invoice closing date has already passed
+ */
+export function isCreditCardInvoiceClosed(
+  transactionDateISO: string,
+  closingDay: number = 26,
+  dueDay: number = 0,
+  todayISO: string = formatDateISO(new Date())
+): boolean {
+  const details = calculateCreditCardInvoiceDetails(transactionDateISO, closingDay, dueDay);
+  return details.closingDate <= todayISO;
+}
+
+/**
  * Ensures a transaction has valid creditCardInfo if it is a credit card expense
+ * and automatically sets status to 'paid' if the invoice period is already closed.
  */
 export function ensureCreditCardInfo(
   transaction: Transaction,
@@ -172,8 +186,17 @@ export function ensureCreditCardInfo(
     const dueDay = activeCard?.dueDay || 0;
     const details = calculateCreditCardInvoiceDetails(transaction.date, closingDay, dueDay, cardIdToUse || activeCard?.id);
 
+    // Rule: If transaction belongs to an invoice period that is already closed (closingDate <= today),
+    // mark status as 'paid'
+    const todayISO = formatDateISO(new Date());
+    let finalStatus = transaction.status;
+    if (details.closingDate <= todayISO) {
+      finalStatus = 'paid';
+    }
+
     return {
       ...transaction,
+      status: finalStatus,
       cardId: cardIdToUse || activeCard?.id || transaction.cardId,
       creditCardInfo: details,
     };

@@ -165,6 +165,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const isExceedingLimit = isCardCategory && cardLimitInfo && (numAmount > cardLimitInfo.availableLimit);
   const excessAmount = isExceedingLimit && cardLimitInfo ? numAmount - cardLimitInfo.availableLimit : 0;
 
+  // Check if credit card invoice period is already closed
+  const todayISO = new Date().toISOString().substring(0, 10);
+  const isClosedInvoicePeriod = Boolean(isCardCategory && cardInvoiceDetails && cardInvoiceDetails.closingDate <= todayISO);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -197,6 +201,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
     const resolvedCardId = isCardCategory ? (cardId || activeCard?.id) : undefined;
 
+    // Force status to 'paid' if credit card invoice period is already closed
+    let resolvedStatus = status;
+    if (isClosedInvoicePeriod) {
+      resolvedStatus = 'paid';
+    }
+
     onSave({
       description: description.trim(),
       amount: numAmount,
@@ -205,7 +215,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       subCategory: subCategory.trim() || undefined,
       cardId: resolvedCardId,
       date,
-      status,
+      status: resolvedStatus,
       isRecurring,
       isGoalContribution: isGoalContribution || Boolean(catIsReserve),
       isInstallment,
@@ -498,6 +508,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       </span>
                     </div>
                   </div>
+
+                  {isClosedInvoicePeriod && (
+                    <div className="flex items-center gap-2 p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium mt-1">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <span>
+                        Fatura fechada em {formatDateBR(cardInvoiceDetails.closingDate)}: Marcado como <strong>PAGO</strong>.
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
