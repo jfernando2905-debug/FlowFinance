@@ -56,6 +56,7 @@ interface DashboardProps {
   onOpenNewGoalContribution?: () => void;
   onToggleStatus: (transactionId: string) => void;
   onViewAllTransactions: () => void;
+  onNavigateToPending?: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -70,6 +71,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenNewGoalContribution,
   onToggleStatus,
   onViewAllTransactions,
+  onNavigateToPending,
 }) => {
 
   const [chartViewMode, setChartViewMode] = useState<'categories' | 'subcategories'>('categories');
@@ -697,10 +699,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             <button
-              onClick={onViewAllTransactions}
-              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              onClick={onNavigateToPending || onViewAllTransactions}
+              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
             >
-              Ver todos
+              <span>Gerenciar Pendências</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 

@@ -20,13 +20,15 @@ import {
   CloudCheck
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { ActiveTab, NotificationItem } from '../types';
-import { formatMonthYear, formatMonthYearShort, getCurrentMonthKey } from '../utils/formatters';
+import { ActiveTab, NotificationItem, DateRange } from '../types';
+import { formatMonthYear, formatMonthYearShort, getCurrentMonthKey, formatDateBR } from '../utils/formatters';
 import { MonthCalendarPickerModal } from './MonthCalendarPickerModal';
 
 interface HeaderProps {
   currentMonthKey: string;
   onMonthChange: (newMonthKey: string) => void;
+  customDateRange?: DateRange | null;
+  onSelectDateRange?: (range: DateRange | null) => void;
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
   notifications: NotificationItem[];
@@ -45,6 +47,8 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   currentMonthKey,
   onMonthChange,
+  customDateRange,
+  onSelectDateRange,
   activeTab,
   onTabChange,
   notifications,
@@ -141,8 +145,16 @@ export const Header: React.FC<HeaderProps> = ({
               title="Abrir calendário e selecionar data"
             >
               <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
-              <span className="whitespace-nowrap sm:hidden">{formatMonthYearShort(currentMonthKey)}</span>
-              <span className="whitespace-nowrap hidden sm:inline">{formatMonthYear(currentMonthKey)}</span>
+              <span className="whitespace-nowrap sm:hidden">
+                {customDateRange
+                  ? `${formatDateBR(customDateRange.startDate).substring(0, 5)} - ${formatDateBR(customDateRange.endDate).substring(0, 5)}`
+                  : formatMonthYearShort(currentMonthKey)}
+              </span>
+              <span className="whitespace-nowrap hidden sm:inline">
+                {customDateRange
+                  ? `${formatDateBR(customDateRange.startDate)} até ${formatDateBR(customDateRange.endDate)}`
+                  : formatMonthYear(currentMonthKey)}
+              </span>
             </button>
 
             <button
@@ -306,6 +318,8 @@ export const Header: React.FC<HeaderProps> = ({
         onClose={() => setIsCalendarOpen(false)}
         currentMonthKey={currentMonthKey}
         onMonthChange={onMonthChange}
+        customDateRange={customDateRange}
+        onSelectDateRange={onSelectDateRange}
       />
     </header>
   );

@@ -106,7 +106,12 @@ export interface FilterOptions {
   endDate?: string; // YYYY-MM-DD
 }
 
-export type ActiveTab = 'dashboard' | 'transactions' | 'invoices' | 'recurring' | 'reports';
+export interface DateRange {
+  startDate: string; // YYYY-MM-DD
+  endDate: string;   // YYYY-MM-DD
+}
+
+export type ActiveTab = 'dashboard' | 'transactions' | 'invoices' | 'pending' | 'recurring' | 'reports';
 
 export interface SavingsGoal {
   monthKey: string;

@@ -17,11 +17,13 @@ import {
   CloudCheck,
   User as UserIcon,
   Sparkles,
-  CreditCard
+  CreditCard,
+  Clock,
+  X
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { ActiveTab } from '../types';
-import { formatMonthYear, getCurrentMonthKey } from '../utils/formatters';
+import { ActiveTab, DateRange } from '../types';
+import { formatMonthYear, getCurrentMonthKey, formatDateBR } from '../utils/formatters';
 import { MonthCalendarPickerModal } from './MonthCalendarPickerModal';
 
 interface SidebarProps {
@@ -29,6 +31,9 @@ interface SidebarProps {
   onTabChange: (tab: ActiveTab) => void;
   currentMonthKey: string;
   onMonthChange: (newMonthKey: string) => void;
+  customDateRange?: DateRange | null;
+  onSelectDateRange?: (range: DateRange | null) => void;
+  pendingCount?: number;
   onOpenNewTransaction: () => void;
   onOpenCategoryManager: () => void;
   user: User | null;
@@ -44,6 +49,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onTabChange,
   currentMonthKey,
   onMonthChange,
+  customDateRange,
+  onSelectDateRange,
+  pendingCount = 0,
   onOpenNewTransaction,
   onOpenCategoryManager,
   user,
@@ -56,6 +64,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
   const handlePrevMonth = () => {
+    if (onSelectDateRange) onSelectDateRange(null);
     const [yStr, mStr] = currentMonthKey.split('-');
     let y = parseInt(yStr, 10);
     let m = parseInt(mStr, 10) - 1;
@@ -67,6 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleNextMonth = () => {
+    if (onSelectDateRange) onSelectDateRange(null);
     const [yStr, mStr] = currentMonthKey.split('-');
     let y = parseInt(yStr, 10);
     let m = parseInt(mStr, 10) + 1;
@@ -78,6 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const handleCurrentMonth = () => {
+    if (onSelectDateRange) onSelectDateRange(null);
     onMonthChange(getCurrentMonthKey());
   };
 
@@ -93,6 +104,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Lançamentos',
       sublabel: 'Extrato & Entradas/Saídas',
       icon: List,
+    },
+    {
+      id: 'pending' as ActiveTab,
+      label: 'Contas a Pagar',
+      sublabel: 'Água, Luz, Net & Faturas',
+      icon: Clock,
+      badge: pendingCount > 0 ? pendingCount : undefined,
     },
     {
       id: 'invoices' as ActiveTab,
@@ -149,11 +167,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <button
             onClick={() => setIsCalendarOpen(true)}
-            className="px-2 py-1 flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-800/50"
-            title="Abrir calendário e selecionar data"
+            className="px-2 py-1 flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors rounded-lg hover:bg-slate-200/50 dark:hover:bg-slate-800/50 max-w-[120px] truncate"
+            title="Abrir calendário e selecionar data ou intervalo"
           >
-            <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
-            <span>{formatMonthYear(currentMonthKey)}</span>
+            <Calendar className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400 shrink-0" />
+            <span className="truncate">
+              {customDateRange
+                ? `${formatDateBR(customDateRange.startDate).substring(0, 5)} a ${formatDateBR(customDateRange.endDate).substring(0, 5)}`
+                : formatMonthYear(currentMonthKey)}
+            </span>
           </button>
 
           <button
@@ -206,7 +228,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <Icon className="w-4 h-4" />
               </div>
               <div className="flex-1 min-w-0">
-                <span className="text-xs block truncate leading-tight">{item.label}</span>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs block truncate leading-tight">{item.label}</span>
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="px-1.5 py-0.2 text-[10px] rounded-full font-bold bg-amber-500 text-white shrink-0">
+                      {item.badge}
+                    </span>
+                  )}
+                </div>
                 <span
                   className={`text-[10px] truncate block ${
                     isActive ? 'text-indigo-100/90' : 'text-slate-400 dark:text-slate-500'
@@ -323,6 +352,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         onClose={() => setIsCalendarOpen(false)}
         currentMonthKey={currentMonthKey}
         onMonthChange={onMonthChange}
+        customDateRange={customDateRange}
+        onSelectDateRange={onSelectDateRange}
       />
     </aside>
   );

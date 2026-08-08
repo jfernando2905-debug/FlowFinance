@@ -24,7 +24,8 @@ import {
   Transaction,
   PaymentStatus,
   SavingsGoal,
-  CreditCard
+  CreditCard,
+  DateRange
 } from './types';
 import {
   getStoredTransactions,
@@ -57,6 +58,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { CategoryManager } from './components/CategoryManager';
 import { SavingsGoalModal } from './components/SavingsGoalModal';
 import { CreditCardInvoices } from './components/CreditCardInvoices';
+import { PendingExpenses } from './components/PendingExpenses';
 import { CreditCardModal } from './components/CreditCardModal';
 import { PwaInstallModal } from './components/PwaInstallModal';
 import { LoginScreen } from './components/LoginScreen';
@@ -82,6 +84,7 @@ export default function App() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [currentMonthKey, setCurrentMonthKey] = useState<string>(getCurrentMonthKey());
+  const [customDateRange, setCustomDateRange] = useState<DateRange | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
@@ -366,10 +369,20 @@ export default function App() {
     }, 3000);
   };
 
-  // Filter transactions for the selected month
+  // Filter transactions for the selected month or custom date range
   const monthTransactions = useMemo(() => {
+    if (customDateRange) {
+      return transactions.filter(
+        (t) => t.date >= customDateRange.startDate && t.date <= customDateRange.endDate
+      );
+    }
     return transactions.filter((t) => getMonthKeyFromDate(t.date) === currentMonthKey);
-  }, [transactions, currentMonthKey]);
+  }, [transactions, currentMonthKey, customDateRange]);
+
+  // Pending expenses count for navigation badges
+  const pendingBillsCount = useMemo(() => {
+    return transactions.filter((t) => t.type === 'expense' && t.status === 'pending').length;
+  }, [transactions]);
 
   // Calculate Month Summary metrics
   const monthSummary: MonthSummary = useMemo(() => {
@@ -842,6 +855,9 @@ export default function App() {
         onTabChange={setActiveTab}
         currentMonthKey={currentMonthKey}
         onMonthChange={setCurrentMonthKey}
+        customDateRange={customDateRange}
+        onSelectDateRange={setCustomDateRange}
+        pendingCount={pendingBillsCount}
         onOpenNewTransaction={() => {
           setEditingTransaction(null);
           setIsTransactionModalOpen(true);
@@ -859,6 +875,8 @@ export default function App() {
       <Header
         currentMonthKey={currentMonthKey}
         onMonthChange={setCurrentMonthKey}
+        customDateRange={customDateRange}
+        onSelectDateRange={setCustomDateRange}
         activeTab={activeTab}
         onTabChange={setActiveTab}
         notifications={notifications}
@@ -906,6 +924,32 @@ export default function App() {
             }}
             onToggleStatus={handleToggleStatus}
             onViewAllTransactions={() => setActiveTab('transactions')}
+            onNavigateToPending={() => setActiveTab('pending')}
+          />
+        )}
+
+        {activeTab === 'pending' && (
+          <PendingExpenses
+            transactions={monthTransactions}
+            allTransactions={transactions}
+            categories={categories}
+            creditCards={creditCards}
+            onOpenNewTransaction={() => {
+              setEditingTransaction(null);
+              setIsTransactionModalOpen(true);
+            }}
+            onEditTransaction={(t) => {
+              setEditingTransaction(t);
+              setIsTransactionModalOpen(true);
+            }}
+            onDeleteTransaction={(t) => {
+              setDeletingTransaction(t);
+              setIsConfirmModalOpen(true);
+            }}
+            onToggleStatus={handleToggleStatus}
+            onPayWholeInvoice={handlePayWholeInvoice}
+            customDateRange={customDateRange}
+            currentMonthKey={currentMonthKey}
           />
         )}
 
@@ -992,6 +1036,7 @@ export default function App() {
       <BottomNav
         activeTab={activeTab}
         onTabChange={setActiveTab}
+        pendingCount={pendingBillsCount}
         onOpenNewTransaction={() => {
           setEditingTransaction(null);
           setIsTransactionModalOpen(true);
