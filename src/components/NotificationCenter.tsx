@@ -18,6 +18,7 @@ interface NotificationCenterProps {
   onMarkAsPaid: (transactionId: string) => void;
   onMarkAllAsRead: () => void;
   onDismissNotification?: (id: string) => void;
+  showValues?: boolean;
 }
 
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({
@@ -27,6 +28,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
   onMarkAsPaid,
   onMarkAllAsRead,
   onDismissNotification,
+  showValues = true,
 }) => {
   if (!isOpen) return null;
 
@@ -122,7 +124,7 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-xs text-slate-900 dark:text-white">
-                        {formatCurrency(item.amount)}
+                        {formatCurrency(item.amount, showValues)}
                       </span>
                       {onDismissNotification && (
                         <button

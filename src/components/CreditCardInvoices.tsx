@@ -44,6 +44,7 @@ interface CreditCardInvoicesProps {
   onToggleStatus: (id: string) => void;
   onPayWholeInvoice?: (transactionIds: string[], invoiceMonthKey: string, cardId?: string) => void;
   onOpenCardModal: (card?: CreditCardType) => void;
+  showValues?: boolean;
 }
 
 export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
@@ -56,7 +57,9 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
   onToggleStatus,
   onPayWholeInvoice,
   onOpenCardModal,
+  showValues = true,
 }) => {
+  const formatVal = (amount: number) => formatCurrency(amount, showValues);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMonthFilter, setSelectedMonthFilter] = useState<string>('all');
   const [selectedCardFilter, setSelectedCardFilter] = useState<string>('all');
@@ -222,15 +225,15 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
                 Total da Fatura
               </span>
               <span className="text-lg font-black text-slate-900 dark:text-white">
-                {formatCurrency(group.totalAmount)}
+                {formatVal(group.totalAmount)}
               </span>
               <div className="flex items-center gap-2 text-[11px] font-medium">
                 <span className="text-emerald-600 dark:text-emerald-400">
-                  Pago: {formatCurrency(group.paidAmount)}
+                  Pago: {formatVal(group.paidAmount)}
                 </span>
                 {group.pendingAmount > 0 && (
                   <span className="text-rose-600 dark:text-rose-400 font-bold">
-                    | Pendente: {formatCurrency(group.pendingAmount)}
+                    | Pendente: {formatVal(group.pendingAmount)}
                   </span>
                 )}
               </div>
@@ -266,7 +269,7 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all active:scale-95 cursor-pointer"
                 >
                   <CheckCheck className="w-4 h-4" />
-                  <span>Marcar Fatura como Paga ({formatCurrency(group.pendingAmount)})</span>
+                  <span>Marcar Fatura como Paga ({formatVal(group.pendingAmount)})</span>
                 </button>
               ) : (
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-500/20">
@@ -327,7 +330,7 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
 
                     <div className="flex items-center gap-3 shrink-0">
                       <span className="font-black text-sm text-slate-900 dark:text-white">
-                        {formatCurrency(item.amount)}
+                        {formatVal(item.amount)}
                       </span>
 
                       <div className="flex items-center gap-1">
@@ -428,21 +431,21 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
                   <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80">
                     <span className="text-[10px] font-medium text-slate-400 block">Limite Total</span>
                     <span className="font-extrabold text-slate-900 dark:text-white">
-                      {formatCurrency(limitInfo.totalLimit)}
+                      {formatVal(limitInfo.totalLimit)}
                     </span>
                   </div>
 
                   <div className="p-2 rounded-xl bg-amber-500/5 dark:bg-amber-500/10 border border-amber-500/20">
                     <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400 block">Utilizado</span>
                     <span className="font-extrabold text-amber-600 dark:text-amber-400">
-                      {formatCurrency(limitInfo.usedLimit)}
+                      {formatVal(limitInfo.usedLimit)}
                     </span>
                   </div>
 
                   <div className="p-2 rounded-xl bg-emerald-500/5 dark:bg-emerald-500/10 border border-emerald-500/20">
                     <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 block">Disponível</span>
                     <span className="font-extrabold text-emerald-600 dark:text-emerald-400">
-                      {formatCurrency(limitInfo.availableLimit)}
+                      {formatVal(limitInfo.availableLimit)}
                     </span>
                   </div>
                 </div>
@@ -603,7 +606,7 @@ export const CreditCardInvoices: React.FC<CreditCardInvoicesProps> = ({
                       Total Futuro A Vencer
                     </span>
                     <span className="text-sm font-black text-purple-700 dark:text-purple-300">
-                      {formatCurrency(totalFuturePending)}
+                      {formatVal(totalFuturePending)}
                     </span>
                   </div>
 

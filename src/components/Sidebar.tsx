@@ -20,7 +20,9 @@ import {
   CreditCard,
   Clock,
   Bell,
-  X
+  X,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { ActiveTab, DateRange, NotificationItem } from '../types';
@@ -45,6 +47,8 @@ interface SidebarProps {
   onOpenPwaModal?: () => void;
   notifications?: NotificationItem[];
   onOpenNotifications?: () => void;
+  showValues?: boolean;
+  onToggleShowValues?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -65,6 +69,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenPwaModal,
   notifications = [],
   onOpenNotifications,
+  showValues = true,
+  onToggleShowValues,
 }) => {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const unreadCount = notifications.filter((n) => !n.read).length;
@@ -299,11 +305,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
 
-        <div className="flex items-center justify-between gap-1 pt-1">
+        <div className="pt-1">
           {/* Theme Toggle */}
           <button
             onClick={onToggleDarkMode}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition-all"
+            className="w-full flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition-all"
             title={isDarkMode ? 'Modo Claro' : 'Modo Escuro'}
           >
             {isDarkMode ? (

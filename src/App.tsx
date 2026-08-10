@@ -94,6 +94,24 @@ export default function App() {
     return true;
   });
 
+  const [showValues, setShowValues] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('flowfinance_show_values');
+      return stored === null ? true : stored === 'true';
+    }
+    return true;
+  });
+
+  const handleToggleShowValues = () => {
+    setShowValues((prev) => {
+      const next = !prev;
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('flowfinance_show_values', String(next));
+      }
+      return next;
+    });
+  };
+
   // Sync document element class with dark mode state
   useEffect(() => {
     if (isDarkMode) {
@@ -901,6 +919,8 @@ export default function App() {
         onOpenPwaModal={() => setIsPwaModalOpen(true)}
         notifications={notifications}
         onOpenNotifications={() => setIsNotificationOpen(true)}
+        showValues={showValues}
+        onToggleShowValues={handleToggleShowValues}
       />
 
       {/* Main App Header */}
@@ -931,6 +951,8 @@ export default function App() {
         user={user}
         onSignInGoogle={handleGoogleSignIn}
         onLogout={handleLogout}
+        showValues={showValues}
+        onToggleShowValues={handleToggleShowValues}
       />
 
       {/* Main View Container (Padded for Desktop Sidebar) */}
@@ -957,6 +979,8 @@ export default function App() {
             onToggleStatus={handleToggleStatus}
             onViewAllTransactions={() => setActiveTab('transactions')}
             onNavigateToPending={() => setActiveTab('pending')}
+            showValues={showValues}
+            onToggleShowValues={handleToggleShowValues}
           />
         )}
 
@@ -982,6 +1006,7 @@ export default function App() {
             onPayWholeInvoice={handlePayWholeInvoice}
             customDateRange={customDateRange}
             currentMonthKey={currentMonthKey}
+            showValues={showValues}
           />
         )}
 
@@ -1005,6 +1030,7 @@ export default function App() {
               setEditingTransaction(null);
               setIsTransactionModalOpen(true);
             }}
+            showValues={showValues}
           />
         )}
 
@@ -1031,6 +1057,7 @@ export default function App() {
               setEditingCreditCard(card || null);
               setIsCreditCardModalOpen(true);
             }}
+            showValues={showValues}
           />
         )}
 
@@ -1051,6 +1078,7 @@ export default function App() {
               setIsConfirmModalOpen(true);
             }}
             onToggleStatus={handleToggleStatus}
+            showValues={showValues}
           />
         )}
 
@@ -1060,6 +1088,7 @@ export default function App() {
             summary={monthSummary}
             transactions={monthTransactions}
             categories={categories}
+            showValues={showValues}
           />
         )}
       </main>
@@ -1115,6 +1144,7 @@ export default function App() {
         onMarkAsPaid={handleToggleStatus}
         onMarkAllAsRead={handleClearAllNotifications}
         onDismissNotification={handleDismissNotification}
+        showValues={showValues}
       />
 
       <ConfirmModal

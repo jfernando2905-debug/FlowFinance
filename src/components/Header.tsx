@@ -17,7 +17,9 @@ import {
   LogIn,
   LogOut,
   User as UserIcon,
-  CloudCheck
+  CloudCheck,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { ActiveTab, NotificationItem, DateRange } from '../types';
@@ -42,6 +44,8 @@ interface HeaderProps {
   user: User | null;
   onSignInGoogle: () => void;
   onLogout: () => void;
+  showValues?: boolean;
+  onToggleShowValues?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -62,6 +66,8 @@ export const Header: React.FC<HeaderProps> = ({
   user,
   onSignInGoogle,
   onLogout,
+  showValues = true,
+  onToggleShowValues,
 }) => {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
@@ -212,6 +218,27 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <Smartphone className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
                 <span>Instalar App</span>
+              </button>
+            )}
+
+            {/* Hide/Show Values Toggle (Single Eye button for both desktop and mobile) */}
+            {onToggleShowValues && (
+              <button
+                onClick={onToggleShowValues}
+                className="flex items-center gap-1.5 p-1.5 sm:px-3 sm:py-2 rounded-xl text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800/80 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold transition-all cursor-pointer"
+                title={showValues ? 'Ocultar Valores' : 'Exibir Valores'}
+              >
+                {showValues ? (
+                  <>
+                    <Eye className="w-4 h-4 text-indigo-500 shrink-0" />
+                    <span className="hidden sm:inline">Valores Visíveis</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span className="hidden sm:inline">Valores Ocultos</span>
+                  </>
+                )}
               </button>
             )}
 

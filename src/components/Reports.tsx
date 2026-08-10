@@ -21,6 +21,7 @@ interface ReportsProps {
   summary: MonthSummary;
   transactions: Transaction[];
   categories: Category[];
+  showValues?: boolean;
 }
 
 export const Reports: React.FC<ReportsProps> = ({
@@ -28,6 +29,7 @@ export const Reports: React.FC<ReportsProps> = ({
   summary,
   transactions,
   categories,
+  showValues = true,
 }) => {
   const categoryMap = new Map<string, Category>();
   categories.forEach((cat) => categoryMap.set(cat.id, cat));
@@ -99,28 +101,28 @@ export const Reports: React.FC<ReportsProps> = ({
         <div className="p-4 rounded-xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Receitas</span>
           <div className="text-lg font-bold text-emerald-600 dark:text-emerald-400 mt-1">
-            {formatCurrency(summary.totalIncome)}
+            {formatCurrency(summary.totalIncome, showValues)}
           </div>
         </div>
 
         <div className="p-4 rounded-xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Despesas</span>
           <div className="text-lg font-bold text-rose-600 dark:text-rose-400 mt-1">
-            {formatCurrency(summary.totalExpenses)}
+            {formatCurrency(summary.totalExpenses, showValues)}
           </div>
         </div>
 
         <div className="p-4 rounded-xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Resultado Líquido</span>
           <div className={`text-lg font-bold mt-1 ${summary.netBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
-            {formatCurrency(summary.netBalance)}
+            {formatCurrency(summary.netBalance, showValues)}
           </div>
         </div>
 
         <div className="p-4 rounded-xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-slate-800">
           <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Pendentes A Pagar</span>
           <div className="text-lg font-bold text-amber-600 dark:text-amber-400 mt-1">
-            {formatCurrency(summary.pendingExpenses)}
+            {formatCurrency(summary.pendingExpenses, showValues)}
           </div>
         </div>
       </div>
@@ -176,7 +178,7 @@ export const Reports: React.FC<ReportsProps> = ({
                   </td>
 
                   <td className="py-3.5 px-4 text-right font-bold text-slate-900 dark:text-white">
-                    {formatCurrency(amount)}
+                    {formatCurrency(amount, showValues)}
                   </td>
                 </tr>
               ))}

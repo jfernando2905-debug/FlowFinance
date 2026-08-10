@@ -49,6 +49,7 @@ interface PendingExpensesProps {
   onPayWholeInvoice?: (transactionIds: string[], invoiceMonthKey: string, cardId?: string) => void;
   customDateRange?: DateRange | null;
   currentMonthKey: string;
+  showValues?: boolean;
 }
 
 export const PendingExpenses: React.FC<PendingExpensesProps> = ({
@@ -62,8 +63,10 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
   onToggleStatus,
   onPayWholeInvoice,
   customDateRange,
-  currentMonthKey
+  currentMonthKey,
+  showValues = true,
 }) => {
+  const formatVal = (amount: number) => formatCurrency(amount, showValues);
   const [activeFilterTab, setActiveFilterTab] = useState<'all' | 'other_bills' | 'card' | 'overdue'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedCards, setCollapsedCards] = useState<Record<string, boolean>>({});
@@ -232,7 +235,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              {formatCurrency(totalOtherBillsPendingAmount)}
+              {formatVal(totalOtherBillsPendingAmount)}
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
               Água, luz, internet, aluguel ({otherBillsPendingItems.length} conta{otherBillsPendingItems.length !== 1 ? 's' : ''})
@@ -253,7 +256,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
-              {formatCurrency(totalCardPendingAmount)}
+              {formatVal(totalCardPendingAmount)}
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
               Faturas e compras abertas ({cardPendingItems.length} item{cardPendingItems.length !== 1 ? 's' : ''})
@@ -274,7 +277,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold text-indigo-600 dark:text-indigo-400 tracking-tight">
-              {formatCurrency(totalOverallPendingAmount)}
+              {formatVal(totalOverallPendingAmount)}
             </div>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
               Soma de todas as obrigações a vencer
@@ -299,7 +302,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
           </div>
           <div className="mt-2">
             <div className="text-xl font-bold text-rose-600 dark:text-rose-400 tracking-tight">
-              {formatCurrency(totalOverdueAmount)}
+              {formatVal(totalOverdueAmount)}
             </div>
             <p className="text-[11px] text-rose-600/80 dark:text-rose-300 font-medium mt-1">
               {overduePendingItems.length > 0
@@ -486,7 +489,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
                       {/* Urgency Badge */}
                       <div className="text-right">
                         <div className="text-sm font-bold text-slate-900 dark:text-white">
-                          {formatCurrency(item.amount)}
+                          {formatVal(item.amount)}
                         </div>
                         {isOverdue ? (
                           <span className="text-[10px] font-bold text-rose-600 dark:text-rose-400 flex items-center justify-end gap-1">
@@ -627,7 +630,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
                             Total em Aberto
                           </span>
                           <span className="text-base font-extrabold text-purple-600 dark:text-purple-400">
-                            {formatCurrency(group.total)}
+                            {formatVal(group.total)}
                           </span>
                         </div>
 
@@ -703,7 +706,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
 
                               <div className="flex items-center gap-3 shrink-0">
                                 <span className="font-bold text-slate-900 dark:text-white">
-                                  {formatCurrency(item.amount)}
+                                  {formatVal(item.amount)}
                                 </span>
 
                                 <div className="flex items-center gap-1">

@@ -21,6 +21,7 @@ interface RecurringExpensesProps {
   onEditTransaction: (transaction: Transaction) => void;
   onDeleteTransaction: (transaction: Transaction) => void;
   onToggleStatus: (transactionId: string) => void;
+  showValues?: boolean;
 }
 
 export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
@@ -30,6 +31,7 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
   onEditTransaction,
   onDeleteTransaction,
   onToggleStatus,
+  showValues = true,
 }) => {
   const categoryMap = new Map<string, Category>();
   categories.forEach((cat) => categoryMap.set(cat.id, cat));
@@ -72,12 +74,12 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/20">
           <div className="p-3 rounded-xl bg-white/10 backdrop-blur-xs flex items-center justify-between">
             <span className="text-xs text-indigo-100 font-medium">Despesas Fixas Mensais:</span>
-            <span className="text-base font-extrabold">{formatCurrency(totalRecurringExpenses)}</span>
+            <span className="text-base font-extrabold">{formatCurrency(totalRecurringExpenses, showValues)}</span>
           </div>
 
           <div className="p-3 rounded-xl bg-white/10 backdrop-blur-xs flex items-center justify-between">
             <span className="text-xs text-indigo-100 font-medium">Receitas Fixas Mensais:</span>
-            <span className="text-base font-extrabold">{formatCurrency(totalRecurringIncome)}</span>
+            <span className="text-base font-extrabold">{formatCurrency(totalRecurringIncome, showValues)}</span>
           </div>
         </div>
       </div>
@@ -140,7 +142,7 @@ export const RecurringExpenses: React.FC<RecurringExpensesProps> = ({
                   <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                     <div className="text-right">
                       <div className={`font-bold text-sm ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
-                        {formatCurrency(item.amount)}
+                        {formatCurrency(item.amount, showValues)}
                       </div>
                     </div>
 

@@ -2,7 +2,8 @@
  * Formats a number as Brazilian Real (BRL) currency string
  * Example: 1250.5 -> R$ 1.250,50
  */
-export function formatCurrency(value: number): string {
+export function formatCurrency(value: number, showValues: boolean = true): string {
+  if (showValues === false) return 'R$ •••••';
   return new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',

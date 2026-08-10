@@ -30,6 +30,7 @@ interface TransactionListProps {
   onDeleteTransaction: (transaction: Transaction) => void;
   onToggleStatus: (transactionId: string) => void;
   onOpenNewTransaction: () => void;
+  showValues?: boolean;
 }
 
 export const TransactionList: React.FC<TransactionListProps> = ({
@@ -41,6 +42,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   onDeleteTransaction,
   onToggleStatus,
   onOpenNewTransaction,
+  showValues = true,
 }) => {
   const categoryMap = new Map<string, Category>();
   categories.forEach((cat) => categoryMap.set(cat.id, cat));
@@ -279,12 +281,12 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </div>
 
           <div className="flex items-center gap-3 text-[11px] font-semibold">
-            <span className="text-emerald-600 dark:text-emerald-400">Receitas: {formatCurrency(totalIncome)}</span>
+            <span className="text-emerald-600 dark:text-emerald-400">Receitas: {formatCurrency(totalIncome, showValues)}</span>
             <span className="text-slate-400">|</span>
-            <span className="text-rose-600 dark:text-rose-400">Despesas: {formatCurrency(totalExpenses)}</span>
+            <span className="text-rose-600 dark:text-rose-400">Despesas: {formatCurrency(totalExpenses, showValues)}</span>
             <span className="text-slate-400">|</span>
             <span className={netBalance >= 0 ? 'text-indigo-600 dark:text-indigo-300' : 'text-amber-600 dark:text-amber-400'}>
-              Saldo: {formatCurrency(netBalance)}
+              Saldo: {formatCurrency(netBalance, showValues)}
             </span>
           </div>
         </div>
@@ -433,7 +435,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                         {/* Amount */}
                         <td className="py-3.5 px-4 text-right font-bold text-sm whitespace-nowrap">
                           <span className={isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}>
-                            {isIncome ? '+' : '-'} {formatCurrency(item.amount)}
+                            {isIncome ? '+' : '-'} {formatCurrency(item.amount, showValues)}
                           </span>
                         </td>
 
@@ -495,7 +497,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                       </div>
 
                       <span className={`font-bold text-sm ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
-                        {isIncome ? '+' : '-'} {formatCurrency(item.amount)}
+                        {isIncome ? '+' : '-'} {formatCurrency(item.amount, showValues)}
                       </span>
                     </div>
 
