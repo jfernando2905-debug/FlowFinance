@@ -58,6 +58,8 @@ interface DashboardProps {
   onToggleStatus: (transactionId: string) => void;
   onViewAllTransactions: () => void;
   onNavigateToPending?: () => void;
+  showValues?: boolean;
+  onToggleShowValues?: () => void;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -73,31 +75,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onToggleStatus,
   onViewAllTransactions,
   onNavigateToPending,
+  showValues = true,
+  onToggleShowValues,
 }) => {
 
   const [chartViewMode, setChartViewMode] = useState<'categories' | 'subcategories'>('categories');
   const [showCardBreakdown, setShowCardBreakdown] = useState<boolean>(true);
-  const [showValues, setShowValues] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('flowfinance_show_values');
-      return stored === null ? true : stored === 'true';
-    }
-    return true;
-  });
 
   const toggleShowValues = () => {
-    setShowValues((prev) => {
-      const next = !prev;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('flowfinance_show_values', String(next));
-      }
-      return next;
-    });
+    if (onToggleShowValues) {
+      onToggleShowValues();
+    }
   };
 
   const formatVal = (amount: number): string => {
-    if (!showValues) return 'R$ •••••';
-    return formatCurrency(amount);
+    return formatCurrency(amount, showValues);
   };
 
   const categoryMap = new Map<string, Category>();
@@ -728,7 +720,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               <span className="text-[10px] text-slate-400 font-normal ml-1">({item.count}x)</span>
                             </span>
                             <span className="font-bold text-slate-900 dark:text-white shrink-0">
-                              {formatCurrency(item.value)}
+                              {formatVal(item.value)}
                               <span className="text-[10px] text-slate-500 font-normal ml-1">({item.pctOfCard.toFixed(0)}%)</span>
                             </span>
                           </div>
