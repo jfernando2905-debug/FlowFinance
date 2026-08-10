@@ -559,22 +559,45 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           {/* Special Options: Recurring vs Installment */}
           {!editingTransaction && (
             <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
-              <div className="flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={isRecurring}
-                    onChange={(e) => {
-                      setIsRecurring(e.target.checked);
-                      if (e.target.checked) setIsInstallment(false);
-                    }}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 accent-indigo-600"
-                  />
-                  <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold">
-                    <Repeat className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                    <span>Lançamento Recorrente (Mensal)</span>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isRecurring}
+                      onChange={(e) => {
+                        setIsRecurring(e.target.checked);
+                        if (e.target.checked) setIsInstallment(false);
+                      }}
+                      className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 accent-indigo-600"
+                    />
+                    <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold">
+                      <Repeat className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                      <span>Lançamento Recorrente (Mensal)</span>
+                    </div>
+                  </label>
+                </div>
+
+                {isRecurring && (
+                  <div className="p-3 bg-indigo-50 dark:bg-indigo-500/10 rounded-xl border border-indigo-200 dark:border-indigo-500/20 space-y-2 animate-in fade-in duration-200">
+                    <div className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">
+                      <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                      <span>Data de Vencimento do Gasto Recorrente</span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+                      Selecione a data de vencimento mensal para adicionar à aba de <strong>Gastos Recorrentes</strong>:
+                    </p>
+                    <div className="pt-1">
+                      <input
+                        type="date"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                        required
+                        className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-500/30 text-slate-900 dark:text-white font-bold text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                      />
+                    </div>
                   </div>
-                </label>
+                )}
               </div>
 
               <div className="flex items-center justify-between">

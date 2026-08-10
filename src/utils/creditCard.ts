@@ -154,6 +154,42 @@ export function isCreditCardInvoiceClosed(
 }
 
 /**
+ * Determines whether a transaction is genuinely overdue.
+ * For credit cards: if the invoice is NOT closed yet (closingDate > today), it is NEVER overdue.
+ * If closed, it is overdue only if invoice due date < today and status === 'pending'.
+ * For regular expenses/income: overdue if date < today and status === 'pending'.
+ */
+export function isTransactionOverdue(
+  transaction: Transaction,
+  categories: Category[],
+  creditCards: CreditCard[] = [],
+  todayISO: string = formatDateISO(new Date())
+): boolean {
+  if (transaction.status === 'paid') return false;
+
+  const isCard = isCreditCardCategory(transaction.category, categories) || Boolean(transaction.cardId);
+
+  if (isCard) {
+    const card = creditCards.find((c) => c.id === transaction.cardId);
+    const closingDay = card?.closingDay || 26;
+    const dueDay = card?.dueDay || 0;
+
+    const details = transaction.creditCardInfo || calculateCreditCardInvoiceDetails(transaction.date, closingDay, dueDay, transaction.cardId);
+
+    // If invoice hasn't closed yet, it CANNOT be overdue
+    if (details.closingDate > todayISO) {
+      return false;
+    }
+
+    // Invoice IS closed: overdue if today is past invoice due date
+    return details.dueDate < todayISO;
+  } else {
+    // Non-credit card item: overdue if transaction date is before today
+    return transaction.date < todayISO;
+  }
+}
+
+/**
  * Ensures a transaction has valid creditCardInfo if it is a credit card expense
  * and automatically sets status to 'paid' if the invoice period is already closed.
  */

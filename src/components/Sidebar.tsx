@@ -19,10 +19,11 @@ import {
   Sparkles,
   CreditCard,
   Clock,
+  Bell,
   X
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { ActiveTab, DateRange } from '../types';
+import { ActiveTab, DateRange, NotificationItem } from '../types';
 import { formatMonthYear, getCurrentMonthKey, formatDateBR } from '../utils/formatters';
 import { MonthCalendarPickerModal } from './MonthCalendarPickerModal';
 
@@ -42,6 +43,8 @@ interface SidebarProps {
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   onOpenPwaModal?: () => void;
+  notifications?: NotificationItem[];
+  onOpenNotifications?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -60,8 +63,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isDarkMode,
   onToggleDarkMode,
   onOpenPwaModal,
+  notifications = [],
+  onOpenNotifications,
 }) => {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const handlePrevMonth = () => {
     if (onSelectDateRange) onSelectDateRange(null);
@@ -134,21 +140,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className="hidden lg:flex flex-col w-64 fixed top-0 bottom-0 left-0 bg-white dark:bg-[#09090B] border-r border-slate-200 dark:border-slate-800 z-40 transition-colors">
-      {/* App Brand & Logo */}
-      <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 font-extrabold text-xl">
+      {/* App Brand & Logo + Notification Bell */}
+      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 font-extrabold text-xl shrink-0">
             <Wallet className="w-5.5 h-5.5" />
           </div>
-          <div>
-            <h1 className="font-bold text-base text-slate-900 dark:text-white tracking-tight leading-tight">
+          <div className="min-w-0">
+            <h1 className="font-bold text-base text-slate-900 dark:text-white tracking-tight leading-tight truncate">
               FlowFinance
             </h1>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
               Gestão Financeira
             </p>
           </div>
         </div>
+
+        {/* Notification Bell relocated to top section of Sidebar */}
+        {onOpenNotifications && (
+          <button
+            onClick={onOpenNotifications}
+            className="relative p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0"
+            title="Central de Notificações e Pendências"
+          >
+            <Bell className="w-5 h-5" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1 right-1 w-4 h-4 bg-rose-500 text-white text-[9px] font-bold rounded-full flex items-center justify-center animate-pulse shadow-sm">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Month Selector in Sidebar */}

@@ -117,12 +117,24 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
           </div>
 
-          {/* Search bar on Desktop */}
-          <div className="relative flex-1 max-w-md hidden sm:block">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+          {/* Search bar on Desktop (Only element in top header on lg desktop) */}
+          <div className="relative flex-1 max-w-2xl mx-auto hidden lg:block">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               type="text"
               placeholder="Buscar por descrição, valor ou categoria..."
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-slate-100 dark:bg-[#121214] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all shadow-inner"
+            />
+          </div>
+
+          {/* Search bar on Tablet/Mobile */}
+          <div className="relative flex-1 max-w-xs hidden sm:block lg:hidden">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <input
+              type="text"
+              placeholder="Buscar..."
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-[#121214] border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition-all"
@@ -166,21 +178,21 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           </div>
 
-          {/* Right Actions: Notifications, Theme, User, Quick Add */}
-          <div className="flex items-center gap-0.5 sm:gap-2 shrink-0">
+          {/* Right Actions: Notifications, Theme, User, Quick Add (visible on mobile/tablet, hidden on lg desktop since desktop sidebar manages all controls) */}
+          <div className="flex lg:hidden items-center gap-0.5 sm:gap-2 shrink-0">
             {/* Mobile Search Toggle Button */}
             <button
               onClick={() => setIsMobileSearchOpen(!isMobileSearchOpen)}
-              className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors"
+              className="p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors sm:hidden"
               title="Buscar"
             >
               <Search className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
             </button>
 
-            {/* Notification Bell */}
+            {/* Notification Bell (Mobile/Tablet) */}
             <button
               onClick={onOpenNotifications}
-              className="relative p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="relative p-1.5 sm:p-2 rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition-colors lg:hidden"
               title="Central de Notificações"
             >
               <Bell className="w-4 h-4 sm:w-4.5 sm:h-4.5" />

@@ -63,7 +63,7 @@ import { CreditCardModal } from './components/CreditCardModal';
 import { PwaInstallModal } from './components/PwaInstallModal';
 import { LoginScreen } from './components/LoginScreen';
 import { CheckCircle2, RotateCcw, Wallet, Smartphone, X } from 'lucide-react';
-import { ensureCreditCardInfo, isCreditCardCategory } from './utils/creditCard';
+import { isCreditCardCategory, isTransactionOverdue, calculateCreditCardInvoiceDetails, ensureCreditCardInfo } from './utils/creditCard';
 
 
 export default function App() {
@@ -446,10 +446,31 @@ export default function App() {
     return transactions
       .filter((t) => t.status === 'pending')
       .map((t) => {
-        const daysLeft = getDaysRemaining(t.date);
-        let type: 'due_soon' | 'overdue' | 'reminder' = 'reminder';
+        const isCard = isCreditCardCategory(t.category, categories) || Boolean(t.cardId);
+        const card = creditCards.find((c) => c.id === t.cardId);
+        const details = t.creditCardInfo || (isCard ? calculateCreditCardInvoiceDetails(t.date, card?.closingDay || 26, card?.dueDay || 0, t.cardId) : null);
+        const todayISO = new Date().toISOString().substring(0, 10);
 
-        if (daysLeft < 0) {
+        let effectiveDueDate = t.date;
+        let daysLeft = getDaysRemaining(t.date);
+        let isOverdue = false;
+
+        if (isCard && details) {
+          effectiveDueDate = details.dueDate;
+          // Rule: If credit card invoice is not closed yet (closingDate > todayISO), NOT overdue
+          if (details.closingDate > todayISO) {
+            isOverdue = false;
+            daysLeft = Math.max(0, getDaysRemaining(details.dueDate));
+          } else {
+            daysLeft = getDaysRemaining(details.dueDate);
+            isOverdue = daysLeft < 0;
+          }
+        } else {
+          isOverdue = daysLeft < 0;
+        }
+
+        let type: 'due_soon' | 'overdue' | 'reminder' = 'reminder';
+        if (isOverdue) {
           type = 'overdue';
         } else if (daysLeft <= 7) {
           type = 'due_soon';
@@ -458,10 +479,12 @@ export default function App() {
         const isIncome = t.type === 'income';
         const title = isIncome
           ? `Receita a receber: ${t.description}`
+          : isCard
+          ? `Cartão (${details ? details.invoiceMonthKey : ''}): ${t.description}`
           : `Conta a vencer: ${t.description}`;
 
-        const desc = daysLeft < 0
-          ? `Atrasado há ${Math.abs(daysLeft)} dia(s) (${t.date})`
+        const desc = isOverdue
+          ? `Atrasado há ${Math.abs(daysLeft)} dia(s) (${effectiveDueDate})`
           : daysLeft === 0
           ? 'Vence HOJE!'
           : `Vence em ${daysLeft} dia(s)`;
@@ -473,7 +496,7 @@ export default function App() {
           transactionId: t.id,
           title,
           description: desc,
-          dueDate: t.date,
+          dueDate: effectiveDueDate,
           amount: t.amount,
           type,
           daysLeft,
@@ -482,7 +505,7 @@ export default function App() {
       })
       .filter((n) => !n.read)
       .sort((a, b) => a.daysLeft - b.daysLeft);
-  }, [transactions, dismissedNotifIds]);
+  }, [transactions, categories, creditCards, dismissedNotifIds]);
 
   // Handle Save (Create or Update)
   const handleSaveTransaction = async (data: Partial<Transaction> & { totalInstallmentsCount?: number }) => {
@@ -791,15 +814,22 @@ export default function App() {
     showToast('Dados de exemplo restaurados!');
   };
 
-  // Save new custom category
-  const handleSaveCategory = async (newCat: Category) => {
-    const updated = [...categories, newCat];
+  // Save or edit category
+  const handleSaveCategory = async (catData: Category) => {
+    const existingIndex = categories.findIndex((c) => c.id === catData.id);
+    let updated: Category[];
+    if (existingIndex >= 0) {
+      updated = categories.map((c) => (c.id === catData.id ? catData : c));
+      showToast(`Categoria "${catData.name}" atualizada!`);
+    } else {
+      updated = [...categories, catData];
+      showToast(`Categoria "${catData.name}" criada!`);
+    }
     setCategories(updated);
     saveCategories(updated);
     if (user) {
-      await saveCategoryFirestore(user.uid, newCat);
+      await saveCategoryFirestore(user.uid, catData);
     }
-    showToast(`Categoria "${newCat.name}" criada!`);
   };
 
   // Delete category
@@ -869,6 +899,8 @@ export default function App() {
         isDarkMode={isDarkMode}
         onToggleDarkMode={handleToggleDarkMode}
         onOpenPwaModal={() => setIsPwaModalOpen(true)}
+        notifications={notifications}
+        onOpenNotifications={() => setIsNotificationOpen(true)}
       />
 
       {/* Main App Header */}

@@ -35,7 +35,7 @@ import {
   getDaysRemaining,
   formatMonthYear
 } from '../utils/formatters';
-import { isCreditCardCategory } from '../utils/creditCard';
+import { isCreditCardCategory, isTransactionOverdue } from '../utils/creditCard';
 
 interface PendingExpensesProps {
   transactions: Transaction[];
@@ -98,10 +98,10 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
     );
   }, [pendingExpenses, categories]);
 
-  // Overdue pending bills
+  // Overdue pending bills (accurately respecting credit card invoice open/close status)
   const overduePendingItems = useMemo(() => {
-    return pendingExpenses.filter((t) => getDaysRemaining(t.date) < 0);
-  }, [pendingExpenses]);
+    return pendingExpenses.filter((t) => isTransactionOverdue(t, categories, creditCards));
+  }, [pendingExpenses, categories, creditCards]);
 
   // KPI Calculations
   const totalCardPendingAmount = cardPendingItems.reduce((acc, t) => acc + t.amount, 0);
@@ -114,7 +114,7 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
     let list = otherBillsPendingItems;
 
     if (activeFilterTab === 'overdue') {
-      list = list.filter((t) => getDaysRemaining(t.date) < 0);
+      list = list.filter((t) => isTransactionOverdue(t, categories, creditCards));
     }
 
     if (searchQuery.trim()) {
@@ -656,8 +656,11 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
                     {!isCollapsed && (
                       <div className="p-3 space-y-2">
                         {group.items.map((item) => {
-                          const daysLeft = getDaysRemaining(item.date);
-                          const isOverdue = daysLeft < 0;
+                          const isOverdue = isTransactionOverdue(item, categories, creditCards);
+                          const cardObj = creditCardMap.get(item.cardId || '');
+                          const details = item.creditCardInfo;
+                          const todayISO = new Date().toISOString().substring(0, 10);
+                          const isInvoiceClosed = details ? details.closingDate <= todayISO : true;
 
                           return (
                             <div
@@ -665,19 +668,35 @@ export const PendingExpenses: React.FC<PendingExpensesProps> = ({
                               className="p-3 rounded-xl bg-white dark:bg-[#121214] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3 text-xs hover:border-purple-300 dark:hover:border-purple-800 transition-all"
                             >
                               <div className="flex items-center gap-2.5">
-                                <div className="w-2 h-2 rounded-full bg-purple-500 shrink-0" />
+                                <div className={`w-2 h-2 rounded-full shrink-0 ${isOverdue ? 'bg-rose-500 animate-pulse' : 'bg-purple-500'}`} />
                                 <div>
-                                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                  <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                                     <span>{item.description}</span>
                                     {item.isInstallment && (
                                       <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-600 dark:text-purple-300 font-semibold border border-purple-500/20">
                                         Parc. {item.currentInstallment}/{item.totalInstallments}
                                       </span>
                                     )}
+                                    {!isInvoiceClosed && (
+                                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-semibold border border-indigo-500/20">
+                                        Fatura Aberta
+                                      </span>
+                                    )}
+                                    {isInvoiceClosed && isOverdue && (
+                                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-600 dark:text-rose-400 font-semibold border border-rose-500/20 flex items-center gap-1">
+                                        <AlertTriangle className="w-3 h-3" />
+                                        Fatura Vencida
+                                      </span>
+                                    )}
                                   </div>
-                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
                                     {item.subCategory && <span>{item.subCategory} • </span>}
-                                    <span>Data: {formatDateBR(item.date)}</span>
+                                    <span>Compra: {formatDateBR(item.date)}</span>
+                                    {details && (
+                                      <span>
+                                        • Venc. Fatura: {formatDateBR(details.dueDate)}
+                                      </span>
+                                    )}
                                   </div>
                                 </div>
                               </div>
